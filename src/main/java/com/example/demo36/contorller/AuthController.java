@@ -1,6 +1,10 @@
 package com.example.demo36.contorller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.example.demo36.entity.SysUser;
+import com.example.demo36.mapper.SysUserMapper;
 import com.example.demo36.util.JwtTokenUtil;
+import com.example.demo36.util.MD5Util;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -11,12 +15,99 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/token")
-@Api(tags = "Token 管理", description = "提供 Token 生成和验证功能")
+@RequestMapping("/api/auth")
+@Api(tags = "认证管理", description = "提供用户登录和 Token 管理功能")
 public class AuthController {
 
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
+
+    @Autowired
+    private SysUserMapper sysUserMapper;
+
+    @ApiOperation(value = "用户登录", notes = "根据用户名密码登录，验证成功后返回 Token")
+    @PostMapping("/login")
+    public Map<String, Object> login(
+            @ApiParam(value = "用户名", required = true) @RequestParam String username,
+            @ApiParam(value = "密码", required = true) @RequestParam String password) {
+
+        Map<String, Object> result = new HashMap<>();
+
+        // 查询用户
+        QueryWrapper<SysUser> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("username", username);
+        SysUser user = sysUserMapper.selectOne(queryWrapper);
+
+        // 验证用户是否存在
+        if (user == null) {
+            result.put("code", 401);
+            result.put("message", "用户名或密码错误");
+            return result;
+        }
+
+        // 验证密码
+        if (!MD5Util.verify(password, user.getPassword())) {
+            result.put("code", 401);
+            result.put("message", "用户名或密码错误");
+            return result;
+        }
+
+        // 验证状态
+        if (user.getStatus() == null || user.getStatus() == 0) {
+            result.put("code", 403);
+            result.put("message", "账号已被禁用");
+            return result;
+        }
+
+        // 生成 Token
+        String token = jwtTokenUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
+
+        result.put("code", 200);
+        result.put("message", "登录成功");
+        result.put("data", new HashMap<String, Object>() {{
+            put("token", token);
+            put("tokenHead", "Bearer ");
+            put("expiresIn", 86400);
+            put("userId", user.getId());
+            put("username", user.getUsername());
+            put("role", user.getRole());
+        }});
+
+        return result;
+    }
+
+    @ApiOperation(value = "用户注册", notes = "注册新用户")
+    @PostMapping("/register")
+    public Map<String, Object> register(
+            @ApiParam(value = "用户名", required = true) @RequestParam String username,
+            @ApiParam(value = "密码", required = true) @RequestParam String password) {
+
+        Map<String, Object> result = new HashMap<>();
+
+        // 检查用户名是否已存在
+        QueryWrapper<SysUser> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("username", username);
+        SysUser existUser = sysUserMapper.selectOne(queryWrapper);
+
+        if (existUser != null) {
+            result.put("code", 400);
+            result.put("message", "用户名已存在");
+            return result;
+        }
+
+        // 创建新用户
+        SysUser newUser = new SysUser();
+        newUser.setUsername(username);
+        newUser.setPassword(MD5Util.encrypt(password));
+        newUser.setRole("USER");
+        newUser.setStatus(1);
+
+        sysUserMapper.insert(newUser);
+
+        result.put("code", 200);
+        result.put("message", "注册成功");
+        return result;
+    }
 
     @ApiOperation(value = "生成 Token", notes = "直接生成访问令牌，无需登录")
     @GetMapping("/generate")
