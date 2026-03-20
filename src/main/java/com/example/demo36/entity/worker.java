@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 @Data
 @TableName("worker")
-public class worker {
+public class Worker {
 
     @TableId(type = IdType.AUTO)
     private Long id;

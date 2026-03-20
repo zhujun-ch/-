@@ -1,8 +1,8 @@
-package com.example.demo36.controller;
+package com.example.demo36.contorller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.example.demo36.entity.worker;
-import com.example.demo36.mapper.workermapper;
+import com.example.demo36.entity.Worker;
+import com.example.demo36.mapper.WorkerMapper;
 import com.example.demo36.util.JwtTokenUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -20,7 +20,7 @@ import java.util.Map;
 public class WorkerController {
 
     @Autowired
-    private workermapper workerMapper;
+    private WorkerMapper workerMapper;
 
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
@@ -38,7 +38,7 @@ public class WorkerController {
             return result;
         }
 
-        List<worker> workers = workerMapper.selectList(null);
+        List<Worker> workers = workerMapper.selectList(null);
         result.put("code", 200);
         result.put("data", workers);
         result.put("total", workers.size());
@@ -60,7 +60,7 @@ public class WorkerController {
             return result;
         }
 
-        worker worker = workerMapper.selectById(id);
+        Worker worker = workerMapper.selectById(id);
         if (worker != null) {
             result.put("code", 200);
             result.put("data", worker);
@@ -86,12 +86,12 @@ public class WorkerController {
             return result;
         }
 
-        QueryWrapper<worker> queryWrapper = new QueryWrapper<>();
+        QueryWrapper<Worker> queryWrapper = new QueryWrapper<>();
         if (name != null && !name.isEmpty()) {
             queryWrapper.like("name", name);
         }
 
-        List<worker> workers = workerMapper.selectList(queryWrapper);
+        List<Worker> workers = workerMapper.selectList(queryWrapper);
         result.put("code", 200);
         result.put("data", workers);
         result.put("total", workers.size());
