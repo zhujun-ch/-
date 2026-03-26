@@ -28,7 +28,7 @@ public class SwaggerConfig {
         return new ApiInfoBuilder()
                 .title("Demo36 API 文档")
                 .description(" Swagger 演示项目")
-                .version("1.0")
+                .version("1.4")
                 .build();
     }
 }
