@@ -11,7 +11,7 @@ import './assets/font_oz2owgiq78s/iconfont.css'
 
 Vue.use(ElementUI)
 
-axios.defaults.baseURL = "http://localhost:8080/api/auth/login"
+axios.defaults.baseURL = "http://localhost:8888"
 Vue.prototype.$http = axios
 axios.defaults.timeout = 10000
 
@@ -24,7 +24,7 @@ axios.interceptors.request.use(
         // 如果有 token，添加到请求头
         const token = localStorage.getItem('token')
         if (token) {
-            config.headers['Authorization'] = token
+            config.headers['Authorization'] = 'Bearer ' + token
         }
         return config
     },

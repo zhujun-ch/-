@@ -1,0 +1,23 @@
+{
+  "id": "",
+  "name": "",
+  "font_family": "iconfont",
+  "css_prefix_text": "icon-",
+  "description": "",
+  "glyphs": [
+    {
+      "icon_id": "6677881",
+      "name": "账户",
+      "font_class": "zhanghu",
+      "unicode": "e610",
+      "unicode_decimal": 58896
+    },
+    {
+      "icon_id": "7817223",
+      "name": "密码",
+      "font_class": "mima",
+      "unicode": "e613",
+      "unicode_decimal": 58899
+    }
+  ]
+}

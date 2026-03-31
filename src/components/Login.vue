@@ -5,17 +5,17 @@ export default {
   data() {
     return {
       loginForm: {
-        userAccount: "",
-        userpassword: ""
+        username: "",
+        password: ""
       },
       loginRules: {
-        userAccount: [
-          { required: true, message: '请输入正确用户名', trigger: 'blur' },
+        username: [
+          { required: true, message: '请输入用户名', trigger: 'blur' },
           { min: 3, max: 10, message: '长度在 3 到 10 个字符', trigger: 'blur' }
         ],
-        userpassword: [
+        password: [
           { required: true, message: '请输入密码', trigger: 'blur' },
-          { min: 3, max: 7, message:'长度3-7', trigger: 'blur'}
+          { min: 3, max: 20, message: '长度在 3 到 20 个字符', trigger: 'blur'}
         ]
       },
       LoginFormRef: null
@@ -35,7 +35,10 @@ export default {
 
           try {
             // 发送登录请求到后端
-            const res = await this.$http.post('/api/auth/login', this.loginForm)
+            const res = await this.$http.post('/auth/login', {
+              username: this.loginForm.username,
+              password: this.loginForm.password
+            })
 
             // 假设后端返回格式：{code: 200, message: 'success', data: {token: 'xxx', userInfo: {...}}}
             if (res.code === 200 || res.success) {
@@ -94,15 +97,15 @@ export default {
     <div class="login_container">
       <div class="title">登录</div>
       <el-form class="login_form" ref="LoginFormRef" :model="loginForm" :rules="loginRules">
-        <el-form-item prop="userAccount" >
-          <el-input v-model="loginForm.userAccount" prefix-icon="icon iconfont icon-zhanghu" type="text" @input="validateField('userAccount')"></el-input>
+        <el-form-item prop="username" >
+          <el-input v-model="loginForm.username" prefix-icon="icon iconfont icon-zhanghu" type="text" @input="validateField('username')"></el-input>
         </el-form-item>
-        <el-form-item prop="userpassword" >
-          <el-input v-model="loginForm.userpassword" prefix-icon="icon iconfont icon-mima" type="password" @input="validateField('userpassword')"></el-input>
+        <el-form-item prop="password" >
+          <el-input v-model="loginForm.password" prefix-icon="icon iconfont icon-mima" type="password" @input="validateField('password')"></el-input>
         </el-form-item>
 
         <el-form-item class="btns">
-          <el-button type="success" >登录</el-button>
+          <el-button type="success" @click="login">登录</el-button>
           <el-button type="info">注册</el-button>
         </el-form-item>
       </el-form>
