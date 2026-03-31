@@ -34,10 +34,13 @@ export default {
           })
 
           try {
-            // 发送登录请求到后端
-            const res = await this.$http.post('/auth/login', {
-              username: this.loginForm.username,
-              password: this.loginForm.password
+            // 发送登录请求到后端 (后端用@RequestParam接收，需要form-data格式)
+            const res = await this.$http.post('/api/auth/login',
+              new URLSearchParams({
+                username: this.loginForm.username,
+                password: this.loginForm.password
+              }), {
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
             })
 
             // 假设后端返回格式：{code: 200, message: 'success', data: {token: 'xxx', userInfo: {...}}}
