@@ -68,16 +68,20 @@
                 return;
             }
 
-            fetch('/api/user/info', {
+            fetch('/api/worker/list', {
                 headers: {
                     'Authorization': 'Bearer ' + token
                 }
             })
-            .then(response => response.json())
-            .then(data => {
-                showResult('API响应: ' + JSON.stringify(data, null, 2));
-            })
-            .catch(err => showResult('请求失败: ' + err));
+                .then(response => response.json())
+                .then(data => {
+                    if (data.code === 200) {
+                        showResult('API 响应成功！\n工人总数：' + data.total + '\n\n工人列表：' + JSON.stringify(data.data, null, 2));
+                    } else {
+                        showResult('API 返回错误：' + JSON.stringify(data, null, 2));
+                    }
+                })
+                .catch(err => showResult('请求失败：' + err));
         }
 
         // 退出登录
