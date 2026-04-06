@@ -1,6 +1,7 @@
-import vue from "@vitejs/plugin-vue";
-import Router from 'vue-router'
-import Login from '@components'
+import Vue from 'vue'
+import VueRouter from 'vue-router'
+import Login from '../components/Login.vue'
+import SanitationDashboard from '../components/SanitationDashboard.vue'
 
 Vue.use(VueRouter)
 
@@ -17,14 +18,24 @@ const routes = [
     {
         path: '/home',
         name: 'Home',
-        component: () => import('../components/HelloWorld.vue')
+        component: SanitationDashboard,
+        meta: { requiresAuth: true }
     }
 ]
 
 const router = new VueRouter({
     mode: 'history',
-    base: process.env.BASE_URL,
+    base: '/',
     routes
+})
+
+router.beforeEach((to, from, next) => {
+    const token = localStorage.getItem('token')
+    if (to.meta.requiresAuth && !token) {
+        next('/login')
+    } else {
+        next()
+    }
 })
 
 export default router

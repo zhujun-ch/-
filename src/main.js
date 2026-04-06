@@ -1,27 +1,23 @@
 import Vue from 'vue'
 import App from './App.vue'
-import axios from "axios"
+import axios from 'axios'
 import ElementUI from 'element-ui'
 import 'element-ui/lib/theme-chalk/index.css'
 import './assets/css/global.css'
 import './assets/font_oz2owgiq78s/iconfont.css'
-
-
-
+import router from './router'
 
 Vue.use(ElementUI)
+Vue.use(router)
 
-axios.defaults.baseURL = "http://localhost:8888"
+// 开发环境使用相对路径，通过 vite proxy 代理到后端
+// 生产环境需要根据实际情况调整
+axios.defaults.baseURL = ''
 Vue.prototype.$http = axios
 axios.defaults.timeout = 10000
 
-new Vue({
-    render: h => h(App),
-}).$mount('#app')
-
 axios.interceptors.request.use(
     config => {
-        // 如果有 token，添加到请求头
         const token = localStorage.getItem('token')
         if (token) {
             config.headers['Authorization'] = 'Bearer ' + token
@@ -29,31 +25,31 @@ axios.interceptors.request.use(
         return config
     },
     error => {
-        console.error('请求错误:', error)
         return Promise.reject(error)
     }
 )
 
-// 响应拦截器
 axios.interceptors.response.use(
     response => {
         const res = response.data
-        // 根据后端返回的状态码判断
-        if (res.code !== 200 && res.code !== undefined) {
-            ElementUI.Message.error(res.message || '请求失败')
-            return Promise.reject(new Error(res.message || 'Error'))
+        // 如果响应中有 code 字段且不是 200，才视为错误
+        if (res.code !== undefined && res.code !== 200) {
+            const err = new Error(res.message || '请求失败')
+            err.response = {
+                status: res.code,
+                data: res
+            }
+            return Promise.reject(err)
         }
+        // 没有 code 字段或 code === 200，都视为成功
         return res
     },
     error => {
-        console.error('响应错误:', error)
-        ElementUI.Message.error(error.message || '网络错误')
         return Promise.reject(error)
     }
 )
 
-Vue.prototype.$http = axios
-
 new Vue({
+    router,
     render: h => h(App),
 }).$mount('#app')
