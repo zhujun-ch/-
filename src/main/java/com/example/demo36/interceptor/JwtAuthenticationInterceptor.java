@@ -1,6 +1,8 @@
 package com.example.demo36.interceptor;
 
+import com.example.demo36.entity.RedisUserInfo;
 import com.example.demo36.util.JwtTokenUtil;
+import com.example.demo36.util.RedisUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -14,6 +16,9 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
 
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
+
+    @Autowired
+    private RedisUtil redisUtil;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -30,17 +35,32 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // 验证Token
+        // 验证JWT格式
         if (!jwtTokenUtil.validateToken(token)) {
             sendUnauthorizedResponse(response, "令牌无效或已过期");
             return false;
         }
 
-        // Token有效，将用户信息存入请求属性，供后续使用
-        Long userId = jwtTokenUtil.getUserIdFromToken(token);
-        String username = jwtTokenUtil.getUsernameFromToken(token);
-        request.setAttribute("userId", userId);
-        request.setAttribute("username", username);
+        // 验证Redis中是否存在Token
+        if (!redisUtil.hasToken(token)) {
+            sendUnauthorizedResponse(response, "Token已失效，请重新登录");
+            return false;
+        }
+
+        // 获取Redis中的用户信息
+        RedisUserInfo userInfo = redisUtil.getTokenFromJson(token, RedisUserInfo.class);
+        if (userInfo != null) {
+            // 将用户信息存入请求属性，供后续使用
+            request.setAttribute("userId", userInfo.getUserId());
+            request.setAttribute("username", userInfo.getUsername());
+            request.setAttribute("role", userInfo.getRole());
+        } else {
+            // 如果无法获取用户信息，从JWT中解析
+            Long userId = jwtTokenUtil.getUserIdFromToken(token);
+            String username = jwtTokenUtil.getUsernameFromToken(token);
+            request.setAttribute("userId", userId);
+            request.setAttribute("username", username);
+        }
 
         return true;
     }

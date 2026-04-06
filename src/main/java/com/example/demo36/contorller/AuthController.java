@@ -5,6 +5,8 @@ import com.example.demo36.entity.SysUser;
 import com.example.demo36.mapper.SysUserMapper;
 import com.example.demo36.util.JwtTokenUtil;
 import com.example.demo36.util.MD5Util;
+import com.example.demo36.entity.RedisUserInfo;
+import com.example.demo36.util.RedisUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -24,6 +26,12 @@ public class AuthController {
 
     @Autowired
     private SysUserMapper sysUserMapper;
+
+    @Autowired
+    private RedisUtil redisUtil;
+
+    // Token过期时间（秒）- 24小时
+    private static final long TOKEN_EXPIRE_TIME = 24 * 60 * 60;
 
     @ApiOperation(value = "用户登录", notes = "根据用户名密码登录，验证成功后返回 Token")
     @PostMapping("/login")
@@ -62,12 +70,16 @@ public class AuthController {
         // 生成 Token
         String token = jwtTokenUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
 
+        // 将Token和用户信息存入Redis
+        RedisUserInfo redisUserInfo = new RedisUserInfo(user.getId(), user.getUsername(), user.getRole());
+        redisUtil.setToken(token, redisUserInfo, TOKEN_EXPIRE_TIME);
+
         result.put("code", 200);
         result.put("message", "登录成功");
         result.put("data", new HashMap<String, Object>() {{
             put("token", token);
             put("tokenHead", "Bearer ");
-            put("expiresIn", 86400);
+            put("expiresIn", TOKEN_EXPIRE_TIME);
             put("userId", user.getId());
             put("username", user.getUsername());
             put("role", user.getRole());
@@ -152,21 +164,54 @@ public class AuthController {
         return result;
     }
 
-    @ApiOperation(value = "验证 Token", notes = "验证访问令牌是否有效")
+    @ApiOperation(value = "验证 Token", notes = "验证访问令牌是否有效（同时验证JWT和Redis）")
     @GetMapping("/validate")
     public Map<String, Object> validateToken(
             @ApiParam(value = "访问令牌", required = true) @RequestParam String token) {
 
         Map<String, Object> result = new HashMap<>();
-        boolean isValid = jwtTokenUtil.validateToken(token);
+
+        // 验证JWT格式
+        boolean isValidJwt = jwtTokenUtil.validateToken(token);
+        // 验证Redis中是否存在
+        boolean existsInRedis = redisUtil.hasToken(token);
+
+        boolean isValid = isValidJwt && existsInRedis;
 
         result.put("valid", isValid);
         if (isValid) {
-            result.put("userId", jwtTokenUtil.getUserIdFromToken(token));
-            result.put("username", jwtTokenUtil.getUsernameFromToken(token));
+            RedisUserInfo userInfo = redisUtil.getTokenFromJson(token, RedisUserInfo.class);
+            if (userInfo != null) {
+                result.put("userId", userInfo.getUserId());
+                result.put("username", userInfo.getUsername());
+                result.put("role", userInfo.getRole());
+            } else {
+                result.put("userId", jwtTokenUtil.getUserIdFromToken(token));
+                result.put("username", jwtTokenUtil.getUsernameFromToken(token));
+            }
             result.put("message", "Token 有效");
         } else {
-            result.put("message", "Token 无效或已过期");
+            result.put("message", existsInRedis ? "Token 已过期" : "Token 不存在或已失效");
+        }
+
+        return result;
+    }
+
+    @ApiOperation(value = "用户登出", notes = "删除Redis中的Token")
+    @PostMapping("/logout")
+    public Map<String, Object> logout(
+            @ApiParam(value = "访问令牌", required = true) @RequestParam String token) {
+
+        Map<String, Object> result = new HashMap<>();
+
+        Boolean deleted = redisUtil.deleteToken(token);
+
+        if (deleted) {
+            result.put("code", 200);
+            result.put("message", "登出成功");
+        } else {
+            result.put("code", 400);
+            result.put("message", "Token无效或已过期");
         }
 
         return result;

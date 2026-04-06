@@ -1,7 +1,12 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(mvn test:*)",
+      "Bash(mvnw.cmd test:*)",
+      "Bash(cmd /c \"cd /d F:\\\\workshop\\\\demo36 && mvn test -Dtest=RedisTest\")",
+      "Bash(cmd /c \"cd /d F:\\\\workshop\\\\demo36 && mvn test -Dtest=RedisTest 2>&1\")"
     ]
   }
 }
