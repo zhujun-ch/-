@@ -7,14 +7,24 @@
         <span class="system-title">环卫管理系统</span>
       </div>
       <div class="header-right">
-        <div class="user-info">
-          <i class="icon iconfont icon-zhanghu"></i>
-          <span>{{ username }}</span>
-        </div>
-        <el-button type="danger" size="small" @click="handleLogout" class="logout-btn">
-          <i class="icon iconfont icon-tuichu"></i>
-          退出
-        </el-button>
+        <el-dropdown @command="handleDropdownCommand" trigger="click">
+          <div class="user-info-dropdown">
+            <i class="icon iconfont icon-zhanghu"></i>
+            <span>{{ username }}</span>
+            <i class="el-icon-arrow-down el-icon--right"></i>
+          </div>
+          <el-dropdown-menu slot="dropdown">
+            <el-dropdown-item command="profile">
+              <i class="icon iconfont icon-zhanghu"></i> 个人信息
+            </el-dropdown-item>
+            <el-dropdown-item command="password">
+              <i class="icon iconfont icon-mima"></i> 修改密码
+            </el-dropdown-item>
+            <el-dropdown-item divided command="logout">
+              <i class="icon iconfont icon-tuichu"></i> 退出登录
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </el-dropdown>
       </div>
     </header>
 
@@ -30,17 +40,30 @@
           router
           @select="handleMenuSelect"
         >
-          <el-menu-item index="dashboard" @click="activeMenu = 'dashboard'">
+          <el-menu-item index="/home">
             <template slot="title">
             <i class="icon iconfont icon-shouye"></i>
-            <span>工作台</span>
+            <span>首页</span>
             </template>
           </el-menu-item>
-          <el-menu-item-group>
-            <template slot="title">分组一</template>
-            <el-menu-item index="/user">选项1</el-menu-item>
-            <el-menu-item index="1-2">选项2</el-menu-item>
-          </el-menu-item-group>
+          <el-submenu index="worker">
+            <template slot="title">
+              <i class="icon iconfont icon-guanliyu"></i>
+              <span>员工管理</span>
+            </template>
+            <el-menu-item index="/home">员工列表</el-menu-item>
+            <el-menu-item index="/home">新增员工</el-menu-item>
+            <el-menu-item index="/home">员工统计</el-menu-item>
+          </el-submenu>
+          <el-submenu index="system">
+            <template slot="title">
+              <i class="icon iconfont icon-shezhi"></i>
+              <span>系统管理</span>
+            </template>
+            <el-menu-item index="/user">用户管理</el-menu-item>
+            <el-menu-item index="/home">角色管理</el-menu-item>
+            <el-menu-item index="/home">菜单管理</el-menu-item>
+          </el-submenu>
         </el-menu>
       </aside>
 
@@ -529,6 +552,19 @@ export default {
         }
       }
     },
+    handleDropdownCommand(command) {
+      switch (command) {
+        case 'profile':
+          this.$message.info('个人信息功能开发中')
+          break
+        case 'password':
+          this.$message.info('修改密码功能开发中')
+          break
+        case 'logout':
+          this.handleLogout()
+          break
+      }
+    },
     handleLogout() {
       this.$confirm('确定要退出登录吗？', '提示', {
         confirmButtonText: '确定',
@@ -585,21 +621,23 @@ export default {
   gap: 20px;
 }
 
-.user-info {
+.user-info-dropdown {
   display: flex;
   align-items: center;
   color: #fff;
   font-size: 14px;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 4px;
+  transition: background-color 0.3s;
 }
 
-.user-info .icon {
-  margin-right: 8px;
-}
-
-.logout-btn {
+.user-info-dropdown:hover {
   background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #fff;
+}
+
+.user-info-dropdown .icon {
+  margin-right: 8px;
 }
 
 .logout-btn:hover {
