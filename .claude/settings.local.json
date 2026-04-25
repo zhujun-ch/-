@@ -6,7 +6,30 @@
       "Bash(mvn test:*)",
       "Bash(mvnw.cmd test:*)",
       "Bash(cmd /c \"cd /d F:\\\\workshop\\\\demo36 && mvn test -Dtest=RedisTest\")",
-      "Bash(cmd /c \"cd /d F:\\\\workshop\\\\demo36 && mvn test -Dtest=RedisTest 2>&1\")"
+      "Bash(cmd /c \"cd /d F:\\\\workshop\\\\demo36 && mvn test -Dtest=RedisTest 2>&1\")",
+      "mcp__chrome-devtools__list_pages",
+      "Bash(mvn spring-boot:run -Dspring-boot.run.fork=false)",
+      "Bash(npm run:*)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8888/)",
+      "Bash(where mvn:*)",
+      "Bash(java -version)",
+      "Bash(where java:*)",
+      "Bash(ls F:/workshop/demo36/target/*.jar)",
+      "Bash(ls F:/workshop/demo36/*.iml F:/workshop/demo36/.idea)",
+      "mcp__chrome-devtools__navigate_page",
+      "mcp__chrome-devtools__list_network_requests",
+      "mcp__chrome-devtools__take_snapshot",
+      "Bash(curl:*)",
+      "Bash(mysql -u root -p594521 -e \"USE hw; SHOW TABLES;\")",
+      "Bash(mysql -u root -p594521)",
+      "Bash(mysql:*)",
+      "mcp__chrome-devtools__evaluate_script",
+      "mcp__chrome-devtools__fill_form",
+      "mcp__chrome-devtools__click",
+      "mcp__chrome-devtools__list_console_messages",
+      "Read(//f/workshop/project-vue/**)",
+      "Read(//f/workshop/**)",
+      "mcp__chrome-devtools__fill"
     ]
   }
 }
