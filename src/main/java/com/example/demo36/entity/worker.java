@@ -38,4 +38,8 @@ public class Worker {
 
     @NotNull(message = "状态不能为空")
     private Integer status;
+
+    private LocalDateTime createdTime;
+
+    private LocalDateTime updateTime;
 }

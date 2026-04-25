@@ -15,15 +15,11 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
-                // 拦截 /api/worker/** 和其他需要授权的接口
-                .addPathPatterns("/api/worker/**")
+                // 拦截 /api/workers/** 和其他需要授权的接口
+                .addPathPatterns("/api/workers/**")
                 // 排除不需要拦截的接口（如登录、注册、Swagger等）
                 .excludePathPatterns(
-                        "/api/auth/login",
-                        "/api/auth/register",
-                        "/api/auth/generate",
-                        "/api/auth/fixed",
-                        "/api/auth/validate",
+                        "/api/auth/**",
                         "/swagger-ui/**",
                         "/swagger-resources/**",
                         "/v2/api-docs",
@@ -32,7 +28,9 @@ public class WebConfig implements WebMvcConfigurer {
                         "/hello",
                         "/user",
                         "/save_user",
-                        "/html"
+                        "/html",
+                        "/login",
+                        "/"
                 );
     }
 }

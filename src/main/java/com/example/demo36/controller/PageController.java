@@ -1,4 +1,4 @@
-package com.example.demo36.contorller;
+package com.example.demo36.controller;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
