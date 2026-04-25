@@ -51,9 +51,9 @@
               <i class="icon iconfont icon-guanliyu"></i>
               <span>员工管理</span>
             </template>
-            <el-menu-item index="/home">员工列表</el-menu-item>
-            <el-menu-item index="/home">新增员工</el-menu-item>
-            <el-menu-item index="/home">员工统计</el-menu-item>
+            <el-menu-item index="/home" @click="switchView('list')">员工列表</el-menu-item>
+            <el-menu-item index="/home" @click="handleAdd">新增员工</el-menu-item>
+            <el-menu-item index="/home" @click="switchView('stats')">员工统计</el-menu-item>
           </el-submenu>
           <el-submenu index="system">
             <template slot="title">
@@ -61,8 +61,6 @@
               <span>系统管理</span>
             </template>
             <el-menu-item index="/user">用户管理</el-menu-item>
-            <el-menu-item index="/home">角色管理</el-menu-item>
-            <el-menu-item index="/home">菜单管理</el-menu-item>
           </el-submenu>
         </el-menu>
       </aside>
@@ -109,8 +107,8 @@
           </div>
         </div>
 
-        <!-- 搜索和筛选 -->
-        <div class="toolbar">
+        <!-- 搜索和筛选 - 仅列表视图显示 -->
+        <div class="toolbar" v-if="currentView === 'list'">
           <el-button type="primary" @click="handleAdd" class="add-btn">
             <i class="icon iconfont icon-jia"></i>
             新增
@@ -133,8 +131,8 @@
           </el-button>
         </div>
 
-        <!-- 数据表格 -->
-        <div class="data-table">
+        <!-- 数据表格 - 仅列表视图显示 -->
+        <div class="data-table" v-if="currentView === 'list'">
           <el-table
             :data="filteredWorkers"
             stripe
@@ -172,9 +170,22 @@
           </el-table>
         </div>
 
-        <!-- 总条数 -->
-        <div class="total-info">
+        <!-- 总条数 - 仅列表视图显示 -->
+        <div class="total-info" v-if="currentView === 'list'">
           <span>共 {{ pagination.total }} 条</span>
+        </div>
+
+        <!-- 统计图表视图 -->
+        <div class="stats-chart" v-if="currentView === 'stats'">
+          <h3>员工统计</h3>
+          <div class="chart-container">
+            <div class="chart-item">
+              <div id="genderChart" style="width: 400px; height: 300px;"></div>
+            </div>
+            <div class="chart-item">
+              <div id="statusChart" style="width: 400px; height: 300px;"></div>
+            </div>
+          </div>
         </div>
       </main>
     </div>
@@ -286,6 +297,7 @@ export default {
     return {
       username: '',
       activeMenu: 'workers',
+      currentView: 'list', // list | stats
       searchKeyword: '',
       filterStatus: '',
       loading: false,
@@ -348,7 +360,10 @@ export default {
         address: [{ required: true, message: '请输入地址', trigger: 'blur' }],
         entryDate: [{ required: true, message: '请选择入职日期', trigger: 'change' }],
         status: [{ required: true, message: '请选择状态', trigger: 'change' }]
-      }
+      },
+      // 图表实例
+      genderChart: null,
+      statusChart: null
     }
   },
   computed: {
@@ -367,6 +382,15 @@ export default {
   created() {
     this.initUser()
     this.fetchWorkers()
+  },
+  watch: {
+    currentView(newVal) {
+      if (newVal === 'stats') {
+        this.$nextTick(() => {
+          this.renderCharts()
+        })
+      }
+    }
   },
   methods: {
     handleMenuSelect(index, indexPath) {
@@ -471,6 +495,52 @@ export default {
     },
     handleAdd() {
       this.addDialogVisible = true
+    },
+    switchView(view) {
+      this.currentView = view
+    },
+    renderCharts() {
+      // 性别分布图
+      const maleCount = this.workers.filter(w => w.gender === '男').length
+      const femaleCount = this.workers.filter(w => w.gender === '女').length
+
+      // 使用 Element UI 的图表或简单 canvas 实现
+      const genderChartEl = document.getElementById('genderChart')
+      const statusChartEl = document.getElementById('statusChart')
+
+      if (genderChartEl) {
+        genderChartEl.innerHTML = `
+          <div style="text-align:center;font-size:16px;color:#333;margin-bottom:20px;">性别分布</div>
+          <div style="display:flex;justify-content:center;align-items:center;height:200px;">
+            <div style="text-align:center;margin:0 20px;">
+              <div style="font-size:36px;color:#409EFF;font-weight:bold;">${maleCount}</div>
+              <div style="color:#666;">男性</div>
+            </div>
+            <div style="text-align:center;margin:0 20px;">
+              <div style="font-size:36px;color:#F56C6C;font-weight:bold;">${femaleCount}</div>
+              <div style="color:#666;">女性</div>
+            </div>
+          </div>
+        `
+      }
+
+      if (statusChartEl) {
+        const workingCount = this.workers.filter(w => w.status === 1).length
+        const offDutyCount = this.workers.filter(w => w.status !== 1).length
+        statusChartEl.innerHTML = `
+          <div style="text-align:center;font-size:16px;color:#333;margin-bottom:20px;">状态分布</div>
+          <div style="display:flex;justify-content:center;align-items:center;height:200px;">
+            <div style="text-align:center;margin:0 20px;">
+              <div style="font-size:36px;color:#67C23A;font-weight:bold;">${workingCount}</div>
+              <div style="color:#666;">在职</div>
+            </div>
+            <div style="text-align:center;margin:0 20px;">
+              <div style="font-size:36px;color:#909399;font-weight:bold;">${offDutyCount}</div>
+              <div style="color:#666;">离职</div>
+            </div>
+          </div>
+        `
+      }
     },
     handleEdit(row) {
       this.editForm = {
@@ -802,5 +872,32 @@ export default {
   .search-input {
     width: 100%;
   }
+}
+
+/* 统计图表视图 */
+.stats-chart {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.stats-chart h3 {
+  margin: 0 0 20px;
+  font-size: 18px;
+  color: #333;
+}
+
+.chart-container {
+  display: flex;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+
+.chart-item {
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 20px;
+  min-width: 400px;
 }
 </style>
