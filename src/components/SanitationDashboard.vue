@@ -495,7 +495,7 @@ export default {
 
         this.submitLoading = true
         try {
-          const res = await this.$http.put(`/api/workers/${this.editForm.id}`, this.editForm)
+          const res = await this.$http.put('/api/workers', this.editForm)
           console.log('编辑工人响应:', res)
 
           this.$message.success('编辑成功')
