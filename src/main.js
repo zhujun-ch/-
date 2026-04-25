@@ -10,8 +10,7 @@ import router from './router'
 Vue.use(ElementUI)
 Vue.use(router)
 
-// 开发环境使用相对路径，通过 vite proxy 代理到后端
-// 生产环境需要根据实际情况调整
+
 axios.defaults.baseURL = ''
 Vue.prototype.$http = axios
 axios.defaults.timeout = 10000

@@ -27,11 +27,20 @@
           background-color="#304156"
           text-color="#bfcbd9"
           active-text-color="#409EFF"
+          router
+          @select="handleMenuSelect"
         >
           <el-menu-item index="dashboard" @click="activeMenu = 'dashboard'">
+            <template slot="title">
             <i class="icon iconfont icon-shouye"></i>
             <span>工作台</span>
+            </template>
           </el-menu-item>
+          <el-menu-item-group>
+            <template slot="title">分组一</template>
+            <el-menu-item index="/user">选项1</el-menu-item>
+            <el-menu-item index="1-2">选项2</el-menu-item>
+          </el-menu-item-group>
         </el-menu>
       </aside>
 
@@ -133,6 +142,7 @@
             <el-table-column label="操作" fixed="right" width="150">
               <template slot-scope="scope">
                 <el-button type="text" size="small" @click="handleView(scope.row)">查看</el-button>
+                <el-button type="text" size="small" @click="handleEdit(scope.row)">编辑</el-button>
                 <el-button type="text" size="small" style="color: #F56C6C;" @click="handleDelete(scope.row)">删除</el-button>
               </template>
             </el-table-column>
@@ -162,6 +172,46 @@
           </el-tag>
         </el-descriptions-item>
       </el-descriptions>
+    </el-dialog>
+
+    <!-- 编辑环卫工人弹窗 -->
+    <el-dialog title="编辑环卫工人" :visible.sync="editDialogVisible" width="500px" @close="resetEditForm">
+      <el-form :model="editForm" :rules="editRules" ref="editFormRef" label-width="100px">
+        <el-form-item label="姓名" prop="name">
+          <el-input v-model="editForm.name" placeholder="请输入姓名"></el-input>
+        </el-form-item>
+        <el-form-item label="年龄" prop="age">
+          <el-input-number v-model="editForm.age" :min="18" :max="70" style="width: 100%;"></el-input-number>
+        </el-form-item>
+        <el-form-item label="性别" prop="gender">
+          <el-select v-model="editForm.gender" placeholder="请选择性别" style="width: 100%;">
+            <el-option label="男" value="男"></el-option>
+            <el-option label="女" value="女"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="联系电话" prop="phone">
+          <el-input v-model="editForm.phone" placeholder="请输入联系电话"></el-input>
+        </el-form-item>
+        <el-form-item label="身份证号" prop="idCard">
+          <el-input v-model="editForm.idCard" placeholder="请输入身份证号"></el-input>
+        </el-form-item>
+        <el-form-item label="地址" prop="address">
+          <el-input v-model="editForm.address" placeholder="请输入地址"></el-input>
+        </el-form-item>
+        <el-form-item label="入职日期" prop="entryDate">
+          <el-date-picker v-model="editForm.entryDate" type="date" placeholder="选择入职日期" style="width: 100%;" value-format="yyyy-MM-dd"></el-date-picker>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-select v-model="editForm.status" placeholder="请选择状态" style="width: 100%;">
+            <el-option label="在职" :value="1"></el-option>
+            <el-option label="离职" :value="0"></el-option>
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="editDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitEdit" :loading="submitLoading">确定</el-button>
+      </span>
     </el-dialog>
 
     <!-- 新增环卫工人弹窗 -->
@@ -252,6 +302,29 @@ export default {
         address: [{ required: true, message: '请输入地址', trigger: 'blur' }],
         entryDate: [{ required: true, message: '请选择入职日期', trigger: 'change' }],
         status: [{ required: true, message: '请选择状态', trigger: 'change' }]
+      },
+      // 编辑相关
+      editDialogVisible: false,
+      editForm: {
+        id: null,
+        name: '',
+        age: 25,
+        gender: '男',
+        phone: '',
+        idCard: '',
+        address: '',
+        entryDate: '',
+        status: 1
+      },
+      editRules: {
+        name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+        age: [{ required: true, message: '请输入年龄', trigger: 'blur' }],
+        gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
+        phone: [{ required: true, message: '请输入联系电话', trigger: 'blur' }],
+        idCard: [{ required: true, message: '请输入身份证号', trigger: 'blur' }],
+        address: [{ required: true, message: '请输入地址', trigger: 'blur' }],
+        entryDate: [{ required: true, message: '请选择入职日期', trigger: 'change' }],
+        status: [{ required: true, message: '请选择状态', trigger: 'change' }]
       }
     }
   },
@@ -273,6 +346,12 @@ export default {
     this.fetchWorkers()
   },
   methods: {
+    handleMenuSelect(index, indexPath) {
+      // 如果 index 不是以 / 开头，阻止默认路由跳转
+      if (!index.startsWith('/')) {
+        this.$router.push(this.$route.path).catch(() => {})
+      }
+    },
     initUser() {
       const userInfo = localStorage.getItem('userInfo')
       if (userInfo) {
@@ -293,7 +372,7 @@ export default {
         const token = localStorage.getItem('token')
         console.log('当前token:', token)
 
-        const res = await this.$http.get('/api/worker/list', {
+        const res = await this.$http.get('/api/workers', {
           headers: {
             'Authorization': 'Bearer ' + token
           }
@@ -301,27 +380,29 @@ export default {
         console.log('获取工人列表响应原始数据:', res)
         console.log('响应类型:', typeof res, Array.isArray(res))
 
-        // 处理后端返回的数组格式
-        if (Array.isArray(res)) {
-          console.log('是数组格式')
+        // 处理新的 R<T> 响应格式
+        if (res.data && res.data.list) {
+          console.log('是R<T>格式')
+          this.workers = res.data.list
+          this.pagination.total = res.data.total || res.data.list.length
+        } else if (Array.isArray(res.data)) {
+          // 兼容旧格式
+          this.workers = res.data
+          this.pagination.total = res.data.length
+        } else if (Array.isArray(res)) {
+          // 兼容旧的数组格式
           const dataArray = res[1]
-          console.log('res[1]:', dataArray)
           if (dataArray && dataArray.data) {
-            console.log('dataArray.data:', dataArray.data)
             const workersArray = dataArray.data[1]
-            console.log('workersArray:', workersArray)
             if (Array.isArray(workersArray)) {
               this.workers = workersArray
+              this.pagination.total = workersArray.length
             }
           }
-        } else if (res.data) {
-          console.log('是对象格式')
-          this.workers = Array.isArray(res.data) ? res.data : (res.data.records || [])
         }
 
         console.log('最终workers数据:', this.workers)
         this.updateStats()
-        this.pagination.total = this.workers.length
       } catch (error) {
         console.error('获取工人列表失败:', error)
         console.error('error.response:', error.response)
@@ -368,6 +449,43 @@ export default {
     handleAdd() {
       this.addDialogVisible = true
     },
+    handleEdit(row) {
+      this.editForm = {
+        id: row.id,
+        name: row.name,
+        age: row.age,
+        gender: row.gender,
+        phone: row.phone,
+        idCard: row.idCard,
+        address: row.address,
+        entryDate: row.entryDate,
+        status: row.status
+      }
+      this.editDialogVisible = true
+    },
+    resetEditForm() {
+      this.$refs.editFormRef.resetFields()
+    },
+    async submitEdit() {
+      this.$refs.editFormRef.validate(async (valid) => {
+        if (!valid) return
+
+        this.submitLoading = true
+        try {
+          const res = await this.$http.put(`/api/workers/${this.editForm.id}`, this.editForm)
+          console.log('编辑工人响应:', res)
+
+          this.$message.success('编辑成功')
+          this.editDialogVisible = false
+          this.fetchWorkers()
+        } catch (error) {
+          console.error('编辑工人失败:', error)
+          this.$message.error('编辑失败')
+        } finally {
+          this.submitLoading = false
+        }
+      })
+    },
     resetAddForm() {
       this.$refs.addFormRef.resetFields()
     },
@@ -377,7 +495,7 @@ export default {
 
         this.submitLoading = true
         try {
-          const res = await this.$http.post('/api/worker/add', this.addForm)
+          const res = await this.$http.post('/api/workers', this.addForm)
           console.log('新增工人响应:', res)
 
           this.$message.success('新增成功')
@@ -399,7 +517,7 @@ export default {
           type: 'warning'
         })
 
-        const res = await this.$http.delete(`/api/worker/delete/${row.id}`)
+        const res = await this.$http.delete(`/api/workers/${row.id}`)
         console.log('删除工人响应:', res)
 
         this.$message.success('删除成功')

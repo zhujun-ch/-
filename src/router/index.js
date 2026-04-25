@@ -2,6 +2,7 @@ import Vue from 'vue'
 import VueRouter from 'vue-router'
 import Login from '../components/Login.vue'
 import SanitationDashboard from '../components/SanitationDashboard.vue'
+import User from "@components/User.vue";
 
 Vue.use(VueRouter)
 
@@ -20,6 +21,11 @@ const routes = [
         name: 'Home',
         component: SanitationDashboard,
         meta: { requiresAuth: true }
+    },
+    {
+        path: '/user',
+        name: 'User',
+        component: User,
     }
 ]
 

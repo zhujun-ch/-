@@ -52,8 +52,6 @@ export default {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
         }).then(res => {
           console.log('登录响应完整数据:', res)
-          console.log('响应类型:', typeof res)
-          console.log('是否数组:', Array.isArray(res))
 
           // 防御性检查
           if (!res || typeof res !== 'object') {
@@ -61,32 +59,20 @@ export default {
             throw new Error('服务器响应格式错误')
           }
 
-          // 如果是数组格式（后端返回 ['java.util.HashMap', {...}]）
-          if (Array.isArray(res) && res.length >= 2) {
-            const responseData = res[1]
-            // 检查 code 是否为 200
-            if (responseData.code !== 200) {
-              throw new Error(responseData.message || '登录失败')
-            }
-
-            const dataArray = responseData.data
-            if (!Array.isArray(dataArray) || dataArray.length < 2) {
-              throw new Error('服务器响应数据格式错误')
-            }
-
-            const userData = dataArray[1]
-            const token = userData.token || ''
-            const userId = Array.isArray(userData.userId) ? userData.userId[1] : userData.userId
+          // 新的 R<T> 格式: {code: 200, message: "success", data: {...}}
+          if (res.code === 200 && res.data) {
+            const userData = res.data
+            const token = userData.token
 
             if (!token) {
-              throw new Error(responseData.message || '登录失败：服务器未返回有效token')
+              throw new Error(res.message || '登录失败：服务器未返回有效token')
             }
 
             localStorage.setItem('token', token)
             localStorage.setItem('userInfo', JSON.stringify({
               username: userData.username || this.loginForm.username,
               role: userData.role,
-              userId: userId
+              userId: userData.userId
             }))
 
             loading.close()
@@ -95,7 +81,7 @@ export default {
             return
           }
 
-          // 如果是普通对象格式 {code: 200, data: {...}, token: "...", ...}
+          // 兼容旧格式
           if (res.code === 200 || res.token) {
             const token = res.token || (res.data && res.data.token)
             const userData = res.data || res
@@ -121,45 +107,6 @@ export default {
           // 其他未知格式
           console.error('未知响应格式:', res)
           throw new Error('服务器响应格式错误')
-
-          // 检查 code 是否为 200
-          if (responseData.code !== 200) {
-            throw new Error(responseData.message || '登录失败')
-          }
-
-          // data 格式: ["com.example.demo36.contorller.AuthController$1", {...}]
-          const dataArray = responseData.data
-          if (!Array.isArray(dataArray) || dataArray.length < 2) {
-            throw new Error('服务器响应数据格式错误')
-          }
-
-          const userData = dataArray[1]  // {token: "...", username: "...", role: "...", ...}
-
-          // 只存储 token 本身，不要拼接 tokenHead
-          // 请求拦截器会自动添加 "Bearer " 前缀
-          const token = userData.token || ''
-          const userId = Array.isArray(userData.userId) ? userData.userId[1] : userData.userId
-
-          console.log('提取的token:', token)
-          console.log('用户信息:', userData)
-
-          // 必须有 token 才能认为是登录成功
-          if (!token || typeof token !== 'string' || token.trim() === '') {
-            console.error('登录响应缺少有效token:', res)
-            throw new Error(responseData.message || '登录失败：服务器未返回有效token')
-          }
-
-          localStorage.setItem('token', token)
-          localStorage.setItem('userInfo', JSON.stringify({
-            username: userData.username || this.loginForm.username,
-            role: userData.role,
-            userId: userId
-          }))
-
-          loading.close()
-          this.$message.success('登录成功')
-          console.log('准备跳转到/home')
-          this.$router.push('/home')
         }).catch(error => {
           loading.close()
           this.isLoggingIn = false
