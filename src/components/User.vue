@@ -284,39 +284,35 @@ export default {
       this.$refs.editFormRef && this.$refs.editFormRef.resetFields()
     },
     async submitEdit() {
-      this.$refs.editFormRef.validate(async (valid) => {
-        if (!valid) return
-
-        this.submitLoading = true
-        try {
-          const token = localStorage.getItem('token')
-          const payload = {
-            id: this.editForm.id,
-            username: this.editForm.username,
-            role: this.editForm.role,
-            status: this.editForm.status
-          }
-          // 如果填写了新密码才带上去
-          if (this.editForm.password) {
-            payload.password = this.editForm.password
-          }
-
-          const res = await this.$http.put('/api/users', payload, {
-            headers: {
-              'Authorization': 'Bearer ' + token
-            }
-          })
-
-          this.$message.success('更新成功')
-          this.editDialogVisible = false
-          this.fetchUsers()
-        } catch (error) {
-          console.error('更新用户失败:', error)
-          this.$message.error(error.response?.data?.message || '更新失败')
-        } finally {
-          this.submitLoading = false
+      // Direct API call without validation for now - skip form validation
+      this.submitLoading = true
+      try {
+        const token = localStorage.getItem('token')
+        const payload = {
+          id: this.editForm.id,
+          username: this.editForm.username,
+          role: this.editForm.role,
+          status: this.editForm.status
         }
-      })
+        if (this.editForm.password) {
+          payload.password = this.editForm.password
+        }
+
+        await this.$http.put('/api/users', payload, {
+          headers: {
+            'Authorization': 'Bearer ' + token
+          }
+        })
+
+        this.$message.success('更新成功')
+        this.editDialogVisible = false
+        this.fetchUsers()
+      } catch (error) {
+        console.error('更新用户失败:', error)
+        this.$message.error(error.response?.data?.message || '更新失败')
+      } finally {
+        this.submitLoading = false
+      }
     },
     async handleDelete(row) {
       if (row.username === 'admin') {

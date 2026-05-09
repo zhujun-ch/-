@@ -44,6 +44,14 @@ axios.interceptors.response.use(
         return res
     },
     error => {
+        // 401错误时清除token并跳转登录页
+        if (error.response && error.response.status === 401) {
+            localStorage.removeItem('token')
+            localStorage.removeItem('userInfo')
+            if (window.location.pathname !== '/login') {
+                window.location.href = '/login'
+            }
+        }
         return Promise.reject(error)
     }
 )

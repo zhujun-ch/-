@@ -1,6 +1,7 @@
 import Vue from 'vue'
 import VueRouter from 'vue-router'
 import Login from '../components/Login.vue'
+import Layout from '../components/Layout.vue'
 import SanitationDashboard from '../components/SanitationDashboard.vue'
 import User from "../components/User.vue";
 
@@ -18,15 +19,34 @@ const routes = [
     },
     {
         path: '/home',
-        name: 'Home',
-        component: SanitationDashboard,
-        meta: { requiresAuth: true }
-    },
-    {
-        path: '/user',
-        name: 'User',
-        component: User,
-        meta: { requiresAuth: true }
+        component: Layout,
+        meta: { requiresAuth: true },
+        redirect: '/home/list',
+        children: [
+            {
+                path: 'list',
+                name: 'WorkerList',
+                component: SanitationDashboard,
+                meta: { view: 'list' }
+            },
+            {
+                path: 'add',
+                name: 'WorkerAdd',
+                component: SanitationDashboard,
+                meta: { view: 'add' }
+            },
+            {
+                path: 'stats',
+                name: 'WorkerStats',
+                component: SanitationDashboard,
+                meta: { view: 'stats' }
+            },
+            {
+                path: 'user',
+                name: 'UserManagement',
+                component: User
+            }
+        ]
     }
 ]
 

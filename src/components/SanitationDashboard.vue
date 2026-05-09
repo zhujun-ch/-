@@ -1,193 +1,124 @@
 <template>
-  <div class="dashboard-container">
-    <!-- 顶部导航 -->
-    <header class="top-header">
-      <div class="header-left">
-        <i class="icon iconfont icon-guanliyu"></i>
-        <span class="system-title">环卫管理系统</span>
+  <div class="dashboard-content">
+    <!-- 统计卡片 -->
+    <div class="stats-cards" v-if="currentView === 'stats'">
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <i class="icon iconfont icon-guanliyu"></i>
+        </div>
+        <div class="stat-info">
+          <p class="stat-value">{{ statsData.total }}</p>
+          <p class="stat-label">总人数</p>
+        </div>
       </div>
-      <div class="header-right">
-        <el-dropdown @command="handleDropdownCommand" trigger="click">
-          <div class="user-info-dropdown">
-            <i class="icon iconfont icon-zhanghu"></i>
-            <span>{{ username }}</span>
-            <i class="el-icon-arrow-down el-icon--right"></i>
-          </div>
-          <el-dropdown-menu slot="dropdown">
-            <el-dropdown-item command="profile">
-              <i class="icon iconfont icon-zhanghu"></i> 个人信息
-            </el-dropdown-item>
-            <el-dropdown-item command="password">
-              <i class="icon iconfont icon-mima"></i> 修改密码
-            </el-dropdown-item>
-            <el-dropdown-item divided command="logout">
-              <i class="icon iconfont icon-tuichu"></i> 退出登录
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </el-dropdown>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <i class="icon iconfont icon-zhuangtai"></i>
+        </div>
+        <div class="stat-info">
+          <p class="stat-value">{{ statsData.working }}</p>
+          <p class="stat-label">在职</p>
+        </div>
       </div>
-    </header>
-
-    <div class="main-content">
-      <!-- 左侧菜单 -->
-      <aside class="sidebar">
-        <el-menu
-          :default-active="activeMenu"
-          class="sidebar-menu"
-          background-color="#304156"
-          text-color="#bfcbd9"
-          active-text-color="#409EFF"
-          router
-          @select="handleMenuSelect"
-        >
-          <el-menu-item index="/home">
-            <template slot="title">
-            <i class="icon iconfont icon-shouye"></i>
-            <span>首页</span>
-            </template>
-          </el-menu-item>
-          <el-submenu index="worker">
-            <template slot="title">
-              <i class="icon iconfont icon-guanliyu"></i>
-              <span>员工管理</span>
-            </template>
-            <el-menu-item index="/home" @click="switchView('list')">员工列表</el-menu-item>
-            <el-menu-item index="/home" @click="handleAdd">新增员工</el-menu-item>
-            <el-menu-item index="/home" @click="switchView('stats')">员工统计</el-menu-item>
-          </el-submenu>
-          <el-submenu index="system">
-            <template slot="title">
-              <i class="icon iconfont icon-shezhi"></i>
-              <span>系统管理</span>
-            </template>
-            <el-menu-item index="/user">用户管理</el-menu-item>
-          </el-submenu>
-        </el-menu>
-      </aside>
-
-      <!-- 内容区域 -->
-      <main class="content-area">
-        <!-- 统计卡片 -->
-        <div class="stats-cards">
-          <div class="stat-card">
-            <div class="stat-icon blue">
-              <i class="icon iconfont icon-guanliyu"></i>
-            </div>
-            <div class="stat-info">
-              <p class="stat-value">{{ statsData.total }}</p>
-              <p class="stat-label">总人数</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon green">
-              <i class="icon iconfont icon-zhuangtai"></i>
-            </div>
-            <div class="stat-info">
-              <p class="stat-value">{{ statsData.working }}</p>
-              <p class="stat-label">在职</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon orange">
-              <i class="icon iconfont icon-weizhi"></i>
-            </div>
-            <div class="stat-info">
-              <p class="stat-value">{{ statsData.offDuty }}</p>
-              <p class="stat-label">离职</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon purple">
-              <i class="icon iconfont icon-jihuashijian"></i>
-            </div>
-            <div class="stat-info">
-              <p class="stat-value">{{ statsData.newThisMonth }}</p>
-              <p class="stat-label">本月新增</p>
-            </div>
-          </div>
+      <div class="stat-card">
+        <div class="stat-icon orange">
+          <i class="icon iconfont icon-weizhi"></i>
         </div>
-
-        <!-- 搜索和筛选 - 仅列表视图显示 -->
-        <div class="toolbar" v-if="currentView === 'list'">
-          <el-button type="primary" @click="handleAdd" class="add-btn">
-            <i class="icon iconfont icon-jia"></i>
-            新增
-          </el-button>
-          <el-input
-            v-model="searchKeyword"
-            placeholder="搜索姓名..."
-            prefix-icon="el-icon-search"
-            class="search-input"
-            @input="handleSearch"
-          ></el-input>
-          <el-select v-model="filterStatus" placeholder="筛选状态" class="status-filter" @change="handleFilter">
-            <el-option label="全部" value=""></el-option>
-            <el-option label="在职" :value="1"></el-option>
-            <el-option label="离职" :value="0"></el-option>
-          </el-select>
-          <el-button type="primary" @click="fetchWorkers" class="refresh-btn">
-            <i class="icon iconfont icon-shuaxin"></i>
-            刷新
-          </el-button>
+        <div class="stat-info">
+          <p class="stat-value">{{ statsData.offDuty }}</p>
+          <p class="stat-label">离职</p>
         </div>
-
-        <!-- 数据表格 - 仅列表视图显示 -->
-        <div class="data-table" v-if="currentView === 'list'">
-          <el-table
-            :data="filteredWorkers"
-            stripe
-            border
-            style="width: 100%"
-            v-loading="loading"
-            :header-cell-style="{ background: '#f5f7fa', color: '#333' }"
-          >
-            <el-table-column prop="id" label="ID" width="80"></el-table-column>
-            <el-table-column prop="name" label="姓名" width="100"></el-table-column>
-            <el-table-column prop="age" label="年龄" width="80"></el-table-column>
-            <el-table-column prop="gender" label="性别" width="80"></el-table-column>
-            <el-table-column prop="phone" label="联系电话" width="140"></el-table-column>
-            <el-table-column prop="idCard" label="身份证号" width="180"></el-table-column>
-            <el-table-column prop="address" label="地址" min-width="200"></el-table-column>
-            <el-table-column prop="entryDate" label="入职日期" width="120">
-              <template slot-scope="scope">
-                {{ formatDate(scope.row.entryDate) }}
-              </template>
-            </el-table-column>
-            <el-table-column label="状态" width="100">
-              <template slot-scope="scope">
-                <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
-                  {{ scope.row.status === 1 ? '在职' : '离职' }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" fixed="right" width="150">
-              <template slot-scope="scope">
-                <el-button type="text" size="small" @click="handleView(scope.row)">查看</el-button>
-                <el-button type="text" size="small" @click="handleEdit(scope.row)">编辑</el-button>
-                <el-button type="text" size="small" style="color: #F56C6C;" @click="handleDelete(scope.row)">删除</el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">
+          <i class="icon iconfont icon-jihuashijian"></i>
         </div>
-
-        <!-- 总条数 - 仅列表视图显示 -->
-        <div class="total-info" v-if="currentView === 'list'">
-          <span>共 {{ pagination.total }} 条</span>
+        <div class="stat-info">
+          <p class="stat-value">{{ statsData.newThisMonth }}</p>
+          <p class="stat-label">本月新增</p>
         </div>
+      </div>
+    </div>
 
-        <!-- 统计图表视图 -->
-        <div class="stats-chart" v-if="currentView === 'stats'">
-          <h3>员工统计</h3>
-          <div class="chart-container">
-            <div class="chart-item">
-              <div id="genderChart" style="width: 400px; height: 300px;"></div>
-            </div>
-            <div class="chart-item">
-              <div id="statusChart" style="width: 400px; height: 300px;"></div>
-            </div>
-          </div>
+    <!-- 搜索和筛选 - 仅列表视图显示 -->
+    <div class="toolbar" v-if="currentView === 'list'">
+      <el-button type="primary" @click="handleAdd" class="add-btn">
+        <i class="icon iconfont icon-jia"></i>
+        新增
+      </el-button>
+      <el-input
+        v-model="searchKeyword"
+        placeholder="搜索姓名..."
+        prefix-icon="el-icon-search"
+        class="search-input"
+        @input="handleSearch"
+      ></el-input>
+      <el-select v-model="filterStatus" placeholder="筛选状态" class="status-filter" @change="handleFilter">
+        <el-option label="全部" value=""></el-option>
+        <el-option label="在职" :value="1"></el-option>
+        <el-option label="离职" :value="0"></el-option>
+      </el-select>
+      <el-button type="primary" @click="fetchWorkers" class="refresh-btn">
+        <i class="icon iconfont icon-shuaxin"></i>
+        刷新
+      </el-button>
+    </div>
+
+    <!-- 数据表格 - 仅列表视图显示 -->
+    <div class="data-table" v-if="currentView === 'list'">
+      <el-table
+        :data="filteredWorkers"
+        stripe
+        border
+        style="width: 100%"
+        v-loading="loading"
+        :header-cell-style="{ background: '#f5f7fa', color: '#333' }"
+      >
+        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+        <el-table-column prop="name" label="姓名" width="100"></el-table-column>
+        <el-table-column prop="age" label="年龄" width="80"></el-table-column>
+        <el-table-column prop="gender" label="性别" width="80"></el-table-column>
+        <el-table-column prop="phone" label="联系电话" width="140"></el-table-column>
+        <el-table-column prop="idCard" label="身份证号" width="180"></el-table-column>
+        <el-table-column prop="address" label="地址" min-width="200"></el-table-column>
+        <el-table-column prop="entryDate" label="入职日期" width="120">
+          <template slot-scope="scope">
+            {{ formatDate(scope.row.entryDate) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template slot-scope="scope">
+            <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
+              {{ scope.row.status === 1 ? '在职' : '离职' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" fixed="right" width="150">
+          <template slot-scope="scope">
+            <el-button type="text" size="small" @click="handleView(scope.row)">查看</el-button>
+            <el-button type="text" size="small" @click="handleEdit(scope.row)">编辑</el-button>
+            <el-button type="text" size="small" style="color: #F56C6C;" @click="handleDelete(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <!-- 总条数 - 仅列表视图显示 -->
+    <div class="total-info" v-if="currentView === 'list'">
+      <span>共 {{ pagination.total }} 条</span>
+    </div>
+
+    <!-- 统计图表视图 -->
+    <div class="stats-chart" v-if="currentView === 'stats'">
+      <h3>员工统计</h3>
+      <div class="chart-container">
+        <div class="chart-item">
+          <div id="genderChart" style="width: 400px; height: 300px;"></div>
         </div>
-      </main>
+        <div class="chart-item">
+          <div id="statusChart" style="width: 400px; height: 300px;"></div>
+        </div>
+      </div>
     </div>
 
     <!-- 查看详情弹窗 -->
@@ -295,9 +226,8 @@ export default {
   name: 'SanitationDashboard',
   data() {
     return {
-      username: '',
       activeMenu: 'workers',
-      currentView: 'list', // list | stats
+      currentView: 'list', // list | stats | add
       searchKeyword: '',
       filterStatus: '',
       loading: false,
@@ -380,10 +310,13 @@ export default {
     }
   },
   created() {
-    this.initUser()
+    this.updateViewFromRoute()
     this.fetchWorkers()
   },
   watch: {
+    '$route'(to) {
+      this.updateViewFromRoute()
+    },
     currentView(newVal) {
       if (newVal === 'stats') {
         this.$nextTick(() => {
@@ -393,23 +326,13 @@ export default {
     }
   },
   methods: {
-    handleMenuSelect(index, indexPath) {
-      // 如果 index 不是以 / 开头，阻止默认路由跳转
-      if (!index.startsWith('/')) {
-        this.$router.push(this.$route.path).catch(() => {})
-      }
-    },
-    initUser() {
-      const userInfo = localStorage.getItem('userInfo')
-      if (userInfo) {
-        try {
-          const parsed = JSON.parse(userInfo)
-          this.username = parsed.username || '管理员'
-        } catch (e) {
-          this.username = '管理员'
-        }
+    updateViewFromRoute() {
+      const view = this.$route.meta && this.$route.meta.view
+      if (view) {
+        this.currentView = view
       } else {
-        this.username = '管理员'
+        // Default to list view when accessing /home directly
+        this.currentView = 'list'
       }
     },
     async fetchWorkers() {
@@ -450,6 +373,13 @@ export default {
 
         console.log('最终workers数据:', this.workers)
         this.updateStats()
+
+        // 如果当前是统计视图，更新图表
+        if (this.currentView === 'stats') {
+          this.$nextTick(() => {
+            this.renderCharts()
+          })
+        }
       } catch (error) {
         console.error('获取工人列表失败:', error)
         console.error('error.response:', error.response)
@@ -621,125 +551,16 @@ export default {
           this.$message.error('删除失败')
         }
       }
-    },
-    handleDropdownCommand(command) {
-      switch (command) {
-        case 'profile':
-          this.$message.info('个人信息功能开发中')
-          break
-        case 'password':
-          this.$message.info('修改密码功能开发中')
-          break
-        case 'logout':
-          this.handleLogout()
-          break
-      }
-    },
-    handleLogout() {
-      this.$confirm('确定要退出登录吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }).then(() => {
-        localStorage.removeItem('token')
-        localStorage.removeItem('userInfo')
-        this.$router.push('/login')
-      }).catch(() => {})
     }
   }
 }
 </script>
 
 <style scoped>
-.dashboard-container {
+.dashboard-content {
   width: 100%;
-  min-height: 100vh;
+  min-height: calc(100vh - 60px);
   background: #f0f2f5;
-}
-
-/* 顶部导航 */
-.top-header {
-  height: 60px;
-  background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 24px;
-  box-shadow: 0 2px 12px rgba(0, 131, 176, 0.3);
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  color: #fff;
-}
-
-.header-left .icon {
-  font-size: 28px;
-  margin-right: 12px;
-}
-
-.system-title {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.user-info-dropdown {
-  display: flex;
-  align-items: center;
-  color: #fff;
-  font-size: 14px;
-  cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 4px;
-  transition: background-color 0.3s;
-}
-
-.user-info-dropdown:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.user-info-dropdown .icon {
-  margin-right: 8px;
-}
-
-.logout-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* 主内容区 */
-.main-content {
-  display: flex;
-  min-height: calc(100vh - 60px);
-}
-
-/* 侧边栏 */
-.sidebar {
-  width: 220px;
-  background: #304156;
-  min-height: calc(100vh - 60px);
-}
-
-.sidebar-menu {
-  border-right: none;
-}
-
-.icon {
-  margin-right: 8px;
-}
-
-/* 内容区域 */
-.content-area {
-  flex: 1;
-  padding: 24px;
-  overflow-y: auto;
 }
 
 /* 统计卡片 */
@@ -862,9 +683,6 @@ export default {
 @media (max-width: 768px) {
   .stats-cards {
     grid-template-columns: 1fr;
-  }
-  .sidebar {
-    display: none;
   }
   .toolbar {
     flex-wrap: wrap;
