@@ -77,7 +77,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void updateUser(SysUser user) {
+    public void updateUser(SysUser user, Long currentUserId, String currentUserRole) {
         if (user.getId() == null) {
             throw new BizException("用户ID不能为空");
         }
@@ -85,6 +85,11 @@ public class UserServiceImpl implements UserService {
         SysUser existUser = userMapper.selectById(user.getId());
         if (existUser == null) {
             throw BizException.notFound("用户不存在");
+        }
+
+        // 权限检查：只有管理员可以修改其他用户，普通用户只能修改自己
+        if (!"ADMIN".equals(currentUserRole) && !currentUserId.equals(user.getId())) {
+            throw new BizException("无权限：普通用户只能修改自己的信息");
         }
 
         // 如果要更新密码，需要加密

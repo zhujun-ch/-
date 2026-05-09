@@ -31,8 +31,11 @@ public interface UserService {
 
     /**
      * 更新用户
+     * @param user 要更新的用户信息
+     * @param currentUserId 当前登录用户ID
+     * @param currentUserRole 当前登录用户角色
      */
-    void updateUser(SysUser user);
+    void updateUser(SysUser user, Long currentUserId, String currentUserRole);
 
     /**
      * 删除用户

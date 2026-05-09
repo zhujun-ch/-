@@ -68,8 +68,10 @@ public class UserController {
 
     @ApiOperation(value = "更新用户", notes = "需要携带有效的 Token")
     @PutMapping
-    public R<Void> updateUser(@Valid @RequestBody SysUser user) {
-        userService.updateUser(user);
+    public R<Void> updateUser(@Valid @RequestBody SysUser user,
+                              @RequestAttribute("userId") Long currentUserId,
+                              @RequestAttribute("role") String currentUserRole) {
+        userService.updateUser(user, currentUserId, currentUserRole);
         return R.ok("更新成功", null);
     }
 

@@ -29,7 +29,12 @@
       "mcp__chrome-devtools__list_console_messages",
       "Read(//f/workshop/project-vue/**)",
       "Read(//f/workshop/**)",
-      "mcp__chrome-devtools__fill"
+      "mcp__chrome-devtools__fill",
+      "mcp__chrome-devtools__press_key",
+      "mcp__chrome-devtools__wait_for",
+      "mcp__chrome-devtools__take_screenshot",
+      "Bash(grep -r \"server.port\\\\|localhost\" src/main/resources/*.properties)",
+      "Bash(netstat -ano)"
     ]
   }
 }
