@@ -1,36 +1,14 @@
 package com.example.demo36.config;
 
-import com.example.demo36.interceptor.JwtInterceptor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/**
+ * Web MVC 配置 - 已废弃，使用 WebMvcConfig 统一配置
+ */
 @Configuration
+@Deprecated
 public class WebConfig implements WebMvcConfigurer {
-
-    @Autowired
-    private JwtInterceptor jwtInterceptor;
-
-    @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(jwtInterceptor)
-                // 拦截 /api/workers/** 和其他需要授权的接口
-                .addPathPatterns("/api/workers/**")
-                // 排除不需要拦截的接口（如登录、注册、Swagger等）
-                .excludePathPatterns(
-                        "/api/auth/**",
-                        "/swagger-ui/**",
-                        "/swagger-resources/**",
-                        "/v2/api-docs",
-                        "/v3/api-docs/**",
-                        "/webjars/**",
-                        "/hello",
-                        "/user",
-                        "/save_user",
-                        "/html",
-                        "/login",
-                        "/"
-                );
-    }
+    // JwtInterceptor 已迁移到 WebMvcConfig
+    // 此配置类仅保留以避免其他代码引用报错
 }

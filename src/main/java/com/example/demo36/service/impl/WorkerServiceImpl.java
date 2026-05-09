@@ -140,7 +140,7 @@ public class WorkerServiceImpl implements WorkerService {
         }
         dto.setStatus(worker.getStatus());
         if (worker.getCreatedTime() != null) {
-            dto.setCreatedTime(worker.getCreatedTime().forma
+            dto.setCreatedTime(worker.getCreatedTime().format
                     (DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
         }
         return dto;

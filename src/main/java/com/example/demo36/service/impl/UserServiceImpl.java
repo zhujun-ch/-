@@ -34,7 +34,7 @@ public class UserServiceImpl implements UserService {
     public SysUser getUserById(Long id) {
         SysUser user = userMapper.selectById(id);
         if (user == null) {
-            throw new BizException("用户不存在");
+            throw BizException.notFound("用户不存在");
         }
         return user;
     }
@@ -84,7 +84,7 @@ public class UserServiceImpl implements UserService {
 
         SysUser existUser = userMapper.selectById(user.getId());
         if (existUser == null) {
-            throw new BizException("用户不存在");
+            throw BizException.notFound("用户不存在");
         }
 
         // 如果要更新密码，需要加密
@@ -101,7 +101,7 @@ public class UserServiceImpl implements UserService {
     public void deleteUser(Long id) {
         SysUser user = userMapper.selectById(id);
         if (user == null) {
-            throw new BizException("用户不存在");
+            throw BizException.notFound("用户不存在");
         }
         userMapper.deleteById(id);
     }
