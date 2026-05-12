@@ -58,8 +58,10 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             // 如果无法获取用户信息，从JWT中解析
             Long userId = jwtTokenUtil.getUserIdFromToken(token);
             String username = jwtTokenUtil.getUsernameFromToken(token);
+            String role = jwtTokenUtil.getRoleFromToken(token);
             request.setAttribute("userId", userId);
             request.setAttribute("username", username);
+            request.setAttribute("role", role);
         }
 
         return true;

@@ -2,16 +2,25 @@ package com.example.demo36.config;
 
 import com.example.demo36.interceptor.JwtAuthenticationInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import java.io.File;
+import java.nio.file.Paths;
 
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
     @Autowired
     private JwtAuthenticationInterceptor jwtAuthenticationInterceptor;
+
+    @Value("${upload.filePath:D:/img}")
+    private String uploadFilePath;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -24,11 +33,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/api/auth/generate",
                         "/api/auth/fixed",
                         "/api/auth/validate",
+                        "/api/upload/**",
                         "/swagger-ui/**",
                         "/swagger-resources/**",
                         "/v2/api-docs",
                         "/v3/api-docs/**",
-                        "/webjars/**"
+                        "/webjars/**",
+                        "/images/**"
                 );
     }
 
@@ -41,5 +52,18 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .allowedHeaders("*")
                 .allowCredentials(true)
                 .maxAge(3600);
+    }
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // 先去除首尾空格，再处理路径分隔符
+        String filePath = uploadFilePath.trim();
+        filePath = StringUtils.trimTrailingCharacter(
+                StringUtils.trimLeadingCharacter(filePath, '/'), '/');
+        // 使用toUri()生成正确的file: URI格式
+        String resourceLocation = Paths.get(filePath).toUri().toString();
+        registry.addResourceHandler("/images/**")
+                .addResourceLocations(resourceLocation);
+        System.out.println("Static resource handler configured: /images/** -> " + resourceLocation);
     }
 }

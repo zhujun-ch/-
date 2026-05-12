@@ -79,4 +79,20 @@ public class AuthController {
             return R.error(400, "Token无效或已过期");
         }
     }
+
+    @ApiOperation(value = "获取当前用户信息", notes = "获取当前登录用户的信息")
+    @GetMapping("/current")
+    public R<LoginVO> getCurrentUser(
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("username") String username,
+            @RequestAttribute("role") String role) {
+
+        LoginVO loginVO = LoginVO.builder()
+                .userId(userId)
+                .username(username)
+                .role(role)
+                .build();
+
+        return R.ok(loginVO);
+    }
 }

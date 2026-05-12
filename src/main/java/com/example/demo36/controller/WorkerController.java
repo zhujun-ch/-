@@ -111,12 +111,17 @@ public class WorkerController {
         long total = workerService.getWorkerCount();
         List<WorkerDTO> allWorkers = workerService.getAllWorkers();
         long working = allWorkers.stream().filter(w -> w.getStatus() != null && w.getStatus() == 1).count();
+        long onLeave = allWorkers.stream().filter(w -> w.getStatus() != null && w.getStatus() == 2).count();
         long offDuty = allWorkers.stream().filter(w -> w.getStatus() != null && w.getStatus() == 0).count();
+        long attendedToday = allWorkers.stream().filter(w -> w.getAttendanceToday() != null && w.getAttendanceToday() == 1).count();
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("total", total);
         stats.put("working", working);
+        stats.put("onLeave", onLeave);
         stats.put("offDuty", offDuty);
+        stats.put("attendedToday", attendedToday);
+        stats.put("notAttendedToday", Math.max(0, total - attendedToday));
         stats.put("newThisMonth", 0L); // 可根据需要实现
 
         return R.ok(stats);

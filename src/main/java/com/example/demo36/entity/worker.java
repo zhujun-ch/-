@@ -32,6 +32,12 @@ public class Worker {
     @NotBlank(message = "地址不能为空")
     private String address;
 
+    private String toiletName;
+
+    private String cleaningTime;
+
+    private Integer attendanceToday;
+
     // 接收前端传来的日期字符串，手动转换
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDateTime entryDate;

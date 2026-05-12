@@ -32,4 +32,7 @@ public class SysUser {
 
     @ApiModelProperty(value = "创建时间")
     private LocalDateTime createdTime;
+
+    @ApiModelProperty(value = "头像URL")
+    private String avatar;
 }

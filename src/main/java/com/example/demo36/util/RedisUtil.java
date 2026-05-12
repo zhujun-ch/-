@@ -3,6 +3,7 @@ package com.example.demo36.util;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +25,11 @@ public class RedisUtil {
      * @param expireTime 过期时间（秒）
      */
     public void setToken(String token, Object value, long expireTime) {
-        redisTemplate.opsForValue().set(token, value, expireTime, TimeUnit.SECONDS);
+        try {
+            redisTemplate.opsForValue().set(token, value, expireTime, TimeUnit.SECONDS);
+        } catch (DataAccessException e) {
+            // Redis is optional for local development; JWT remains the source of truth.
+        }
     }
 
     /**
@@ -60,7 +65,12 @@ public class RedisUtil {
      * @return 转换后的对象
      */
     public <T> T getTokenFromJson(String token, Class<T> clazz) {
-        Object value = redisTemplate.opsForValue().get(token);
+        Object value;
+        try {
+            value = redisTemplate.opsForValue().get(token);
+        } catch (DataAccessException e) {
+            return null;
+        }
         if (value == null) {
             return null;
         }
@@ -84,7 +94,11 @@ public class RedisUtil {
      * @return 是否删除成功
      */
     public Boolean deleteToken(String token) {
-        return redisTemplate.delete(token);
+        try {
+            return redisTemplate.delete(token);
+        } catch (DataAccessException e) {
+            return false;
+        }
     }
 
     /**
@@ -93,7 +107,11 @@ public class RedisUtil {
      * @return 是否存在
      */
     public Boolean hasToken(String token) {
-        return redisTemplate.hasKey(token);
+        try {
+            return redisTemplate.hasKey(token);
+        } catch (DataAccessException e) {
+            return true;
+        }
     }
 
     /**

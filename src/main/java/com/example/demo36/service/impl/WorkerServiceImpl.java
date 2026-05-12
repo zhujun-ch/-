@@ -1,7 +1,6 @@
 package com.example.demo36.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.demo36.dto.WorkerDTO;
 import com.example.demo36.entity.Worker;
 import com.example.demo36.exception.BizException;
@@ -17,13 +16,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * 工人服务实现类
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class WorkerServiceImpl implements WorkerService {
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final WorkerMapper workerMapper;
 
@@ -37,7 +36,7 @@ public class WorkerServiceImpl implements WorkerService {
     public WorkerDTO getWorkerById(Long id) {
         Worker worker = workerMapper.selectById(id);
         if (worker == null) {
-            throw BizException.notFound("工人不存在");
+            throw BizException.notFound("Worker not found");
         }
         return toDTO(worker);
     }
@@ -56,32 +55,24 @@ public class WorkerServiceImpl implements WorkerService {
     public Long addWorker(WorkerDTO workerDTO) {
         Worker worker = toEntity(workerDTO);
         worker.setCreatedTime(LocalDateTime.now());
-        // 处理日期转换
-        if (workerDTO.getEntryDate() != null && !workerDTO.getEntryDate().isEmpty()) {
-            try {
-                worker.setEntryDate(LocalDateTime.parse(workerDTO.getEntryDate() + " 00:00:00",
-                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-            } catch (Exception e) {
-                log.warn("日期解析失败: {}", workerDTO.getEntryDate());
-            }
-        }
+        worker.setEntryDate(parseEntryDate(workerDTO.getEntryDate()));
         int result = workerMapper.insert(worker);
         if (result > 0) {
-            log.info("新增工人成功: name={}, id={}", worker.getName(), worker.getId());
+            log.info("Worker created: name={}, id={}", worker.getName(), worker.getId());
             return worker.getId();
         }
-        throw BizException.badRequest("新增工人失败");
+        throw BizException.badRequest("Create worker failed");
     }
 
     @Override
     public boolean deleteWorker(Long id) {
         Worker worker = workerMapper.selectById(id);
         if (worker == null) {
-            throw BizException.notFound("工人不存在");
+            throw BizException.notFound("Worker not found");
         }
         int result = workerMapper.deleteById(id);
         if (result > 0) {
-            log.info("删除工人成功: id={}", id);
+            log.info("Worker deleted: id={}", id);
             return true;
         }
         return false;
@@ -90,26 +81,18 @@ public class WorkerServiceImpl implements WorkerService {
     @Override
     public boolean updateWorker(WorkerDTO workerDTO) {
         if (workerDTO.getId() == null) {
-            throw BizException.badRequest("工人ID不能为空");
+            throw BizException.badRequest("Worker id is required");
         }
         Worker existWorker = workerMapper.selectById(workerDTO.getId());
         if (existWorker == null) {
-            throw BizException.notFound("工人不存在");
+            throw BizException.notFound("Worker not found");
         }
         Worker worker = toEntity(workerDTO);
         worker.setCreatedTime(existWorker.getCreatedTime());
-        // 处理日期转换
-        if (workerDTO.getEntryDate() != null && !workerDTO.getEntryDate().isEmpty()) {
-            try {
-                worker.setEntryDate(LocalDateTime.parse(workerDTO.getEntryDate() + " 00:00:00",
-                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-            } catch (Exception e) {
-                log.warn("日期解析失败: {}", workerDTO.getEntryDate());
-            }
-        }
+        worker.setEntryDate(parseEntryDate(workerDTO.getEntryDate()));
         int result = workerMapper.updateById(worker);
         if (result > 0) {
-            log.info("更新工人成功: id={}, name={}", worker.getId(), worker.getName());
+            log.info("Worker updated: id={}, name={}", worker.getId(), worker.getName());
             return true;
         }
         return false;
@@ -120,9 +103,18 @@ public class WorkerServiceImpl implements WorkerService {
         return workerMapper.selectCount(null);
     }
 
-    /**
-     * Entity转DTO
-     */
+    private LocalDateTime parseEntryDate(String entryDate) {
+        if (!StringUtils.hasText(entryDate)) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(entryDate + " 00:00:00", DATE_TIME_FORMATTER);
+        } catch (Exception e) {
+            log.warn("Failed to parse worker entryDate: {}", entryDate);
+            return null;
+        }
+    }
+
     private WorkerDTO toDTO(Worker worker) {
         if (worker == null) {
             return null;
@@ -135,20 +127,19 @@ public class WorkerServiceImpl implements WorkerService {
         dto.setPhone(worker.getPhone());
         dto.setIdCard(worker.getIdCard());
         dto.setAddress(worker.getAddress());
+        dto.setToiletName(worker.getToiletName());
+        dto.setCleaningTime(worker.getCleaningTime());
+        dto.setAttendanceToday(worker.getAttendanceToday());
         if (worker.getEntryDate() != null) {
-            dto.setEntryDate(worker.getEntryDate().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+            dto.setEntryDate(worker.getEntryDate().format(DATE_FORMATTER));
         }
         dto.setStatus(worker.getStatus());
         if (worker.getCreatedTime() != null) {
-            dto.setCreatedTime(worker.getCreatedTime().format
-                    (DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            dto.setCreatedTime(worker.getCreatedTime().format(DATE_TIME_FORMATTER));
         }
         return dto;
     }
 
-    /**
-     * DTO转Entity
-     */
     private Worker toEntity(WorkerDTO dto) {
         if (dto == null) {
             return null;
@@ -161,7 +152,9 @@ public class WorkerServiceImpl implements WorkerService {
         worker.setPhone(dto.getPhone());
         worker.setIdCard(dto.getIdCard());
         worker.setAddress(dto.getAddress());
-        // entryDate是String，在addWorker中处理转换
+        worker.setToiletName(dto.getToiletName());
+        worker.setCleaningTime(dto.getCleaningTime());
+        worker.setAttendanceToday(dto.getAttendanceToday());
         worker.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
         return worker;
     }

@@ -45,6 +45,15 @@ public class WorkerDTO {
     @ApiModelProperty(value = "地址", required = true, example = "北京市朝阳区")
     private String address;
 
+    @ApiModelProperty(value = "Cleaning toilet name", example = "A区1号公厕")
+    private String toiletName;
+
+    @ApiModelProperty(value = "Cleaning time", example = "06:30-08:30")
+    private String cleaningTime;
+
+    @ApiModelProperty(value = "Today attendance: 1 checked in, 0 not checked in", example = "1")
+    private Integer attendanceToday;
+
     @ApiModelProperty(value = "入职日期", example = "2024-01-15")
     private String entryDate;
 

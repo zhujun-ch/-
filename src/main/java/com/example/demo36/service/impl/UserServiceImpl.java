@@ -92,6 +92,12 @@ public class UserServiceImpl implements UserService {
             throw new BizException("无权限：普通用户只能修改自己的信息");
         }
 
+        // 普通用户不能修改自己的角色
+        if (!"ADMIN".equals(currentUserRole) && currentUserId.equals(user.getId())) {
+            // 保持原有角色，不允许修改
+            user.setRole(existUser.getRole());
+        }
+
         // 如果要更新密码，需要加密
         if (StringUtils.hasText(user.getPassword()) && !user.getPassword().equals(existUser.getPassword())) {
             user.setPassword(MD5Util.encrypt(user.getPassword()));

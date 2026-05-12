@@ -34,4 +34,7 @@ public class LoginVO {
 
     @ApiModelProperty(value = "角色", example = "ADMIN")
     private String role;
+
+    @ApiModelProperty(value = "头像URL", example = "/images/avatar.png")
+    private String avatar;
 }

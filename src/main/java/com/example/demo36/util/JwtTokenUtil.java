@@ -60,6 +60,14 @@ public class JwtTokenUtil {
         }
         return null;
     }
+
+    public String getRoleFromToken(String token) {
+        Claims claims = parseToken(token);
+        if (claims != null) {
+            return claims.get("role", String.class);
+        }
+        return null;
+    }
     
     public boolean validateToken(String token) {
         try {
