@@ -42,6 +42,12 @@ const routes = [
                 meta: { view: 'stats' }
             },
             {
+                path: 'schedule',
+                name: 'ScheduleAttendance',
+                component: SanitationDashboard,
+                meta: { view: 'schedule' }
+            },
+            {
                 path: 'user',
                 name: 'UserManagement',
                 component: User

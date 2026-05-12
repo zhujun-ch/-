@@ -1,304 +1,254 @@
-<script>
+<template>
+  <div class="login-wrapper">
+    <section class="login-hero">
+      <p class="eyebrow">城市精细化管理</p>
+      <h1>环卫管理系统</h1>
+      <p class="hero-copy">统一管理环卫人员、作业数据和系统账号，为排班、工单、车辆设备等后续业务模块预留扩展空间。</p>
+      <div class="hero-stats">
+        <div><strong>人员</strong><span>台账管理</span></div>
+        <div><strong>任务</strong><span>闭环规划</span></div>
+        <div><strong>数据</strong><span>统计看板</span></div>
+      </div>
+    </section>
 
+    <section class="login-card">
+      <div class="card-header">
+        <span class="logo"><i class="el-icon-s-grid"></i></span>
+        <div>
+          <h2>欢迎登录</h2>
+          <p>请输入账号密码进入管理后台</p>
+        </div>
+      </div>
+
+      <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" class="login-form" @keyup.enter.native="login">
+        <el-form-item prop="username">
+          <el-input v-model="loginForm.username" placeholder="用户名" prefix-icon="el-icon-user" clearable />
+        </el-form-item>
+        <el-form-item prop="password">
+          <el-input v-model="loginForm.password" placeholder="密码" prefix-icon="el-icon-lock" type="password" show-password clearable />
+        </el-form-item>
+        <el-button type="primary" class="login-btn" @click="login" :loading="isLoggingIn">
+          {{ isLoggingIn ? '登录中...' : '登录系统' }}
+        </el-button>
+      </el-form>
+    </section>
+  </div>
+</template>
+
+<script>
 export default {
-  name: "Login",
+  name: 'Login',
   data() {
     return {
       loginForm: {
-        username: "",
-        password: ""
+        username: '',
+        password: ''
       },
       loginRules: {
         username: [
           { required: true, message: '请输入用户名', trigger: 'blur' },
-          { min: 3, max: 10, message: '长度在 3 到 10 个字符', trigger: 'blur' }
+          { min: 3, max: 20, message: '长度为 3 到 20 个字符', trigger: 'blur' }
         ],
         password: [
           { required: true, message: '请输入密码', trigger: 'blur' },
-          { min: 3, max: 20, message: '长度在 3 到 20 个字符', trigger: 'blur'}
+          { min: 3, max: 30, message: '长度为 3 到 30 个字符', trigger: 'blur' }
         ]
       },
-      LoginFormRef: null,
       isLoggingIn: false
     }
   },
   created() {
-    // 检查是否已有有效token，避免重复跳转
-    const token = localStorage.getItem('token')
-    if (token && !this.isLoggingIn) {
+    if (localStorage.getItem('token')) {
       this.$router.replace('/home')
     }
   },
   methods: {
-    login(){
+    login() {
       if (this.isLoggingIn) return
-
-      this.$refs.LoginFormRef.validate((valid) => {
+      this.$refs.loginFormRef.validate(valid => {
         if (!valid) return
-
-        this.isLoggingIn = true
-        const loading = this.$loading({
-          lock: true,
-          text: '登录中...',
-          spinner: 'el-icon-loading',
-          background: 'rgba(0, 0, 0, 0.7)'
-        })
-
-        this.$http.post('/api/auth/login',
-          new URLSearchParams({
-            username: this.loginForm.username,
-            password: this.loginForm.password
-          }), {
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        }).then(res => {
-          console.log('登录响应完整数据:', res)
-
-          // 防御性检查
-          if (!res || typeof res !== 'object') {
-            console.error('响应不是对象格式:', res)
-            throw new Error('服务器响应格式错误')
-          }
-
-          // 新的 R<T> 格式: {code: 200, message: "success", data: {...}}
-          if (res.code === 200 && res.data) {
-            const userData = res.data
-            const token = userData.token
-
-            if (!token) {
-              throw new Error(res.message || '登录失败：服务器未返回有效token')
-            }
-
-            localStorage.setItem('token', token)
-            localStorage.setItem('userInfo', JSON.stringify({
-              username: userData.username || this.loginForm.username,
-              role: userData.role,
-              userId: userData.userId
-            }))
-
-            loading.close()
-            this.$message.success('登录成功')
-            this.$router.push('/home')
-            return
-          }
-
-          // 兼容旧格式
-          if (res.code === 200 || res.token) {
-            const token = res.token || (res.data && res.data.token)
-            const userData = res.data || res
-            const userId = userData.userId
-
-            if (!token) {
-              throw new Error(res.message || '登录失败：服务器未返回有效token')
-            }
-
-            localStorage.setItem('token', token)
-            localStorage.setItem('userInfo', JSON.stringify({
-              username: userData.username || this.loginForm.username,
-              role: userData.role,
-              userId: userId
-            }))
-
-            loading.close()
-            this.$message.success('登录成功')
-            this.$router.push('/home')
-            return
-          }
-
-          // 其他未知格式
-          console.error('未知响应格式:', res)
-          throw new Error('服务器响应格式错误')
-        }).catch(error => {
-          loading.close()
-          this.isLoggingIn = false
-          console.error('登录请求失败:', error)
-          console.error('error.response:', error.response)
-          console.error('error.request:', error.request)
-          console.error('error.message:', error.message)
-
-          if (error.response) {
-            const status = error.response.status
-            const message = error.response.data?.message || ''
-
-            if (status === 401) {
-              this.$message.error('用户名或密码错误')
-            } else if (status === 403) {
-              this.$message.error(message || '账号已被禁用')
-            } else if (status === 400) {
-              this.$message.error(message || '请求参数错误')
-            } else {
-              this.$message.error(message || '登录失败')
-            }
-          } else if (error.request) {
-            this.$message.error('无法连接到服务器，请检查网络或后端服务')
-          } else {
-            this.$message.error('登录请求失败')
-          }
-        })
+        this.doLogin()
       })
     },
-
-    validateField(prop) {
-      this.$refs.LoginFormRef.validateField(prop)
-    },
-
-    resetForm() {
-      this.$refs.LoginFormRef.resetFields()
+    async doLogin() {
+      this.isLoggingIn = true
+      const loading = this.$loading({
+        lock: true,
+        text: '正在登录...',
+        spinner: 'el-icon-loading',
+        background: 'rgba(15, 23, 42, 0.35)'
+      })
+      try {
+        const res = await this.$http.post('/api/auth/login', new URLSearchParams(this.loginForm), {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+        })
+        const userData = res.data || res
+        if (!userData.token) {
+          throw new Error('服务端未返回有效 token')
+        }
+        localStorage.setItem('token', userData.token)
+        localStorage.setItem('userInfo', JSON.stringify({
+          username: userData.username || this.loginForm.username,
+          role: userData.role,
+          userId: userData.userId,
+          avatar: userData.avatar || ''
+        }))
+        this.$message.success('登录成功')
+        this.$router.push('/home')
+      } catch (error) {
+        this.$message.error(error.response?.data?.message || error.message || '登录失败，请检查账号或后端服务')
+      } finally {
+        loading.close()
+        this.isLoggingIn = false
+      }
     }
   }
 }
 </script>
 
-<template>
-  <div class="login-wrapper">
-    <div class="login-container">
-      <div class="login-header">
-        <div class="logo">
-          <i class="icon iconfont icon-guanliyu"></i>
-        </div>
-        <h1 class="title">环卫管理系统</h1>
-        <p class="subtitle">Sanitation Management System</p>
-      </div>
-
-      <el-form class="login-form" ref="LoginFormRef" :model="loginForm" :rules="loginRules" @keyup.enter.native="login">
-        <el-form-item prop="username">
-          <el-input
-            v-model="loginForm.username"
-            placeholder="请输入用户名"
-            prefix-icon="el-icon-user"
-            size="large"
-            clearable
-          ></el-input>
-        </el-form-item>
-
-        <el-form-item prop="password">
-          <el-input
-            v-model="loginForm.password"
-            placeholder="请输入密码"
-            prefix-icon="el-icon-lock"
-            type="password"
-            size="large"
-            show-password
-            clearable
-          ></el-input>
-        </el-form-item>
-
-        <el-form-item class="login-btn-item">
-          <el-button type="primary" class="login-btn" size="large" @click="login" :loading="isLoggingIn">
-            {{ isLoggingIn ? '登录中...' : '登 录' }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div class="footer">
-      <p>Welcome to Sanitation Management System</p>
-    </div>
-  </div>
-</template>
-
 <style scoped>
 .login-wrapper {
-  height: 100vh;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
-}
-
-.login-container {
-  width: 420px;
-  padding: 40px;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.login-header {
-  text-align: center;
-  margin-bottom: 30px;
-}
-
-.logo {
-  width: 70px;
-  height: 70px;
-  margin: 0 auto 15px;
-  background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.logo .icon {
-  font-size: 36px;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  background:
+    linear-gradient(120deg, rgba(20, 33, 61, 0.94), rgba(32, 180, 134, 0.84)),
+    url('../assets/hero.png') center/cover no-repeat;
   color: #fff;
 }
 
-.title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #333;
-  margin: 0 0 5px;
+.login-hero {
+  padding: 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 760px;
 }
 
-.subtitle {
-  font-size: 12px;
-  color: #999;
+.eyebrow {
+  margin: 0 0 14px;
+  font-size: 14px;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+
+.login-hero h1 {
   margin: 0;
-  letter-spacing: 1px;
+  font-size: 48px;
+  line-height: 1.15;
+  font-weight: 700;
 }
 
-.login-form {
-  margin-top: 20px;
+.hero-copy {
+  margin: 18px 0 32px;
+  max-width: 560px;
+  line-height: 1.8;
+  color: rgba(255, 255, 255, 0.86);
 }
 
-.login-form >>> .el-input__inner {
+.hero-stats {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.hero-stats div {
+  min-width: 124px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.hero-stats strong,
+.hero-stats span {
+  display: block;
+}
+
+.hero-stats strong {
+  font-size: 20px;
+}
+
+.hero-stats span {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+}
+
+.login-card {
+  align-self: center;
+  margin-right: 72px;
+  padding: 34px;
+  background: #fff;
+  border-radius: 8px;
+  color: #14213d;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+}
+
+.card-header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 26px;
+}
+
+.logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  background: #20b486;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+}
+
+.card-header h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.card-header p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.login-form /deep/ .el-input__inner {
   height: 44px;
   border-radius: 8px;
-  border: 1px solid #dcdfe6;
-  transition: all 0.3s;
-}
-
-.login-form >>> .el-input__inner:focus {
-  border-color: #0083b0;
-  box-shadow: 0 0 0 2px rgba(0, 131, 176, 0.1);
-}
-
-.login-form >>> .el-form-item {
-  margin-bottom: 22px;
-}
-
-.login-btn-item {
-  margin-top: 30px;
-  margin-bottom: 0;
 }
 
 .login-btn {
   width: 100%;
   height: 44px;
-  font-size: 16px;
-  background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
-  border: none;
   border-radius: 8px;
-  transition: all 0.3s;
+  border: none;
+  background: #20b486;
+  font-size: 15px;
 }
 
 .login-btn:hover {
-  background: linear-gradient(135deg, #0096b4 0%, #006680 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 131, 176, 0.4);
+  background: #179b73;
 }
 
-.footer {
-  margin-top: 30px;
-  text-align: center;
-}
+@media (max-width: 900px) {
+  .login-wrapper {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
 
-.footer p {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
-  margin: 0;
+  .login-hero {
+    padding: 24px 0;
+  }
+
+  .login-hero h1 {
+    font-size: 36px;
+  }
+
+  .login-card {
+    margin: 0;
+  }
 }
 </style>

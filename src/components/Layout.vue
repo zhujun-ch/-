@@ -1,27 +1,25 @@
-<template>
+﻿<template>
   <div class="layout-container">
-    <!-- 顶部导航 -->
     <header class="top-header">
-      <div class="header-left">
-        <i class="icon iconfont icon-guanliyu"></i>
-        <span class="system-title">环卫管理系统</span>
+      <div class="brand">
+        <span class="brand-mark"><i class="el-icon-s-grid"></i></span>
+        <div>
+          <strong>环卫管理系统</strong>
+          <small>Sanitation Operations</small>
+        </div>
       </div>
       <div class="header-right">
+        <span class="date-text">{{ today }}</span>
         <el-dropdown @command="handleDropdownCommand" trigger="click">
           <div class="user-info-dropdown">
-            <i class="icon iconfont icon-zhanghu"></i>
+            <el-avatar v-if="avatar" :src="avatar" size="small" />
+            <el-avatar v-else size="small">{{ usernameInitial }}</el-avatar>
             <span>{{ username }}</span>
-            <i class="el-icon-arrow-down el-icon--right"></i>
+            <i class="el-icon-arrow-down"></i>
           </div>
           <el-dropdown-menu slot="dropdown">
-            <el-dropdown-item command="profile">
-              <i class="icon iconfont icon-zhanghu"></i> 个人信息
-            </el-dropdown-item>
-            <el-dropdown-item command="password">
-              <i class="icon iconfont icon-mima"></i> 修改密码
-            </el-dropdown-item>
-            <el-dropdown-item divided command="logout">
-              <i class="icon iconfont icon-tuichu"></i> 退出登录
+            <el-dropdown-item command="logout">
+              <i class="el-icon-switch-button"></i> 退出登录
             </el-dropdown-item>
           </el-dropdown-menu>
         </el-dropdown>
@@ -29,27 +27,33 @@
     </header>
 
     <div class="main-content">
-      <!-- 左侧菜单 -->
       <aside class="sidebar">
         <el-menu
           :default-active="activeMenu"
           class="sidebar-menu"
-          background-color="#304156"
-          text-color="#bfcbd9"
-          active-text-color="#409EFF"
+          background-color="#14213d"
+          text-color="#cbd5e1"
+          active-text-color="#ffffff"
           router
         >
           <el-submenu index="worker">
             <template slot="title">
-              <i class="icon iconfont icon-guanliyu"></i>
-              <span>员工管理</span>
+              <i class="el-icon-user"></i>
+              <span>人员管理</span>
             </template>
-            <el-menu-item index="/home/list">员工列表</el-menu-item>
-            <el-menu-item index="/home/stats">员工统计</el-menu-item>
+            <el-menu-item index="/home/list">工人台账</el-menu-item>
+            <el-menu-item index="/home/stats">人员统计</el-menu-item>
+          </el-submenu>
+          <el-submenu index="future">
+            <template slot="title">
+              <i class="el-icon-s-operation"></i>
+              <span>业务规划</span>
+            </template>
+            <el-menu-item index="/home/schedule">排班考勤</el-menu-item>
           </el-submenu>
           <el-submenu index="system">
             <template slot="title">
-              <i class="icon iconfont icon-shezhi"></i>
+              <i class="el-icon-setting"></i>
               <span>系统管理</span>
             </template>
             <el-menu-item index="/home/user">用户管理</el-menu-item>
@@ -57,7 +61,6 @@
         </el-menu>
       </aside>
 
-      <!-- 内容区域 - 路由出口 -->
       <main class="content-area">
         <router-view />
       </main>
@@ -70,51 +73,58 @@ export default {
   name: 'Layout',
   data() {
     return {
-      username: ''
+      username: '',
+      avatar: ''
     }
   },
   computed: {
     activeMenu() {
       const path = this.$route.path
       if (path === '/home' || path === '/home/') return '/home/list'
-      if (path.startsWith('/home')) return path
-      if (path.startsWith('/user')) return '/user'
       return path
+    },
+    usernameInitial() {
+      return this.username ? this.username.charAt(0).toUpperCase() : 'U'
+    },
+    today() {
+      return new Date().toLocaleDateString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        weekday: 'long'
+      })
     }
   },
   created() {
     this.initUser()
+    window.addEventListener('avatar-updated', this.handleAvatarUpdated)
+  },
+  beforeDestroy() {
+    window.removeEventListener('avatar-updated', this.handleAvatarUpdated)
   },
   methods: {
     initUser() {
       const userInfo = localStorage.getItem('userInfo')
-      if (userInfo) {
-        try {
-          const parsed = JSON.parse(userInfo)
-          this.username = parsed.username || '管理员'
-        } catch (e) {
-          this.username = '管理员'
-        }
-      } else {
+      if (!userInfo) {
+        this.username = '管理员'
+        return
+      }
+      try {
+        const parsed = JSON.parse(userInfo)
+        this.username = parsed.username || '管理员'
+        this.avatar = parsed.avatar || ''
+      } catch (error) {
         this.username = '管理员'
       }
     },
     handleDropdownCommand(command) {
-      switch (command) {
-        case 'profile':
-          this.$message.info('个人信息功能开发中')
-          break
-        case 'password':
-          this.$message.info('修改密码功能开发中')
-          break
-        case 'logout':
-          this.handleLogout()
-          break
+      if (command === 'logout') {
+        this.handleLogout()
       }
     },
     handleLogout() {
-      this.$confirm('确定要退出登录吗？', '提示', {
-        confirmButtonText: '确定',
+      this.$confirm('确定要退出当前账号吗？', '退出登录', {
+        confirmButtonText: '退出',
         cancelButtonText: '取消',
         type: 'warning'
       }).then(() => {
@@ -122,6 +132,11 @@ export default {
         localStorage.removeItem('userInfo')
         this.$router.push('/login')
       }).catch(() => {})
+    },
+    handleAvatarUpdated(event) {
+      if (event.detail && event.detail.avatar) {
+        this.avatar = event.detail.avatar
+      }
     }
   }
 }
@@ -129,112 +144,120 @@ export default {
 
 <style scoped>
 .layout-container {
-  width: 100%;
   min-height: 100vh;
-  background: #f0f2f5;
+  background: #f5f7fb;
 }
 
-/* 顶部导航 */
 .top-header {
-  height: 60px;
-  background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
+  height: 64px;
+  background: #ffffff;
+  border-bottom: 1px solid #e6edf5;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 24px;
-  box-shadow: 0 2px 12px rgba(0, 131, 176, 0.3);
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  inset: 0 0 auto;
   z-index: 1000;
 }
 
-.header-left {
-  display: flex;
-  align-items: center;
-  color: #fff;
-}
-
-.header-left .icon {
-  font-size: 28px;
-  margin-right: 12px;
-}
-
-.system-title {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
+.brand,
+.header-right,
 .user-info-dropdown {
   display: flex;
   align-items: center;
+}
+
+.brand {
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: #20b486;
   color: #fff;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.brand strong {
+  display: block;
+  color: #14213d;
+  font-size: 18px;
+}
+
+.brand small,
+.date-text {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.header-right {
+  gap: 18px;
+}
+
+.user-info-dropdown {
+  gap: 8px;
+  color: #14213d;
   cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 4px;
-  transition: background-color 0.3s;
+  padding: 8px 10px;
+  border-radius: 8px;
 }
 
 .user-info-dropdown:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: #f1f5f9;
 }
 
-.user-info-dropdown .icon {
-  margin-right: 8px;
-}
-
-/* 主内容区 */
 .main-content {
   display: flex;
-  min-height: calc(100vh - 60px);
-  margin-top: 60px;
+  min-height: calc(100vh - 64px);
+  padding-top: 64px;
 }
 
-/* 侧边栏 */
 .sidebar {
-  width: 220px;
-  background: #304156;
-  min-height: calc(100vh - 60px);
+  width: 224px;
+  background: #14213d;
   position: fixed;
   left: 0;
-  top: 60px;
+  top: 64px;
   bottom: 0;
   overflow-y: auto;
 }
 
 .sidebar-menu {
   border-right: none;
+  padding-top: 10px;
 }
 
-.icon {
-  margin-right: 8px;
+.sidebar /deep/ .el-menu-item.is-active {
+  background: #20b486 !important;
 }
 
-/* 内容区域 */
 .content-area {
   flex: 1;
-  margin-left: 220px;
+  margin-left: 224px;
   padding: 24px;
-  min-height: calc(100vh - 60px);
-  overflow-y: auto;
+  min-height: calc(100vh - 64px);
 }
 
-/* 响应式 */
 @media (max-width: 768px) {
+  .date-text,
   .sidebar {
     display: none;
   }
+
+  .brand small {
+    display: none;
+  }
+
   .content-area {
     margin-left: 0;
+    padding: 16px;
   }
 }
 </style>
+
