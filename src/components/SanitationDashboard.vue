@@ -43,9 +43,9 @@
       <div class="panel">
         <div class="panel-header">
           <h3>在职状态</h3>
-          <span>{{ workingRate }}%</span>
+          <span class="chart-badge"><i class="el-icon-pie-chart"></i> Apache ECharts</span>
         </div>
-        <el-progress :percentage="workingRate" :stroke-width="14" color="#20b486"></el-progress>
+        <div ref="statusChart" class="chart-canvas"></div>
         <div class="split-row">
           <span>在职 {{ statsData.working }}</span>
           <span>假期中 {{ statsData.onLeave }}</span>
@@ -55,9 +55,10 @@
       <div class="panel">
         <div class="panel-header">
           <h3>性别结构</h3>
-          <span>{{ genderStats.male + genderStats.female }} 人</span>
+          <span class="chart-badge"><i class="el-icon-data-analysis"></i> Apache ECharts</span>
         </div>
-        <div class="ratio-list">
+        <div ref="genderChart" class="chart-canvas"></div>
+        <div class="ratio-list compact">
           <div>
             <span>男</span>
             <strong>{{ genderStats.male }}</strong>
@@ -237,7 +238,12 @@
           v-loading="loading"
           :header-cell-style="{ background: '#f7f9fc', color: '#334155' }"
         >
-          <el-table-column prop="id" label="ID" width="70" />
+          <el-table-column label="序号" width="70">
+            <template slot-scope="scope">
+              {{ (pagination.current - 1) * pagination.pageSize + scope.$index + 1 }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="id" label="工号" width="80" />
           <el-table-column prop="name" label="姓名" width="110" />
           <el-table-column prop="age" label="年龄" width="80" />
           <el-table-column prop="gender" label="性别" width="80" />
@@ -286,6 +292,7 @@
 
     <el-dialog title="环卫工人详情" :visible.sync="detailDialogVisible" width="640px">
       <el-descriptions :column="2" border v-if="currentWorker">
+        <el-descriptions-item label="工号">{{ currentWorker.id }}</el-descriptions-item>
         <el-descriptions-item label="姓名">{{ currentWorker.name }}</el-descriptions-item>
         <el-descriptions-item label="年龄">{{ currentWorker.age }}</el-descriptions-item>
         <el-descriptions-item label="性别">{{ currentWorker.gender }}</el-descriptions-item>
@@ -385,6 +392,8 @@
 </template>
 
 <script>
+import * as echarts from 'echarts'
+
 const todayString = () => {
   const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -411,6 +420,9 @@ export default {
   name: 'SanitationDashboard',
   data() {
     return {
+      statusChart: null,
+      genderChart: null,
+      chartRenderTimer: null,
       currentView: 'list',
       searchKeyword: '',
       filterStatus: '',
@@ -513,10 +525,12 @@ export default {
       return new Set(this.workers.map(worker => worker.toiletName).filter(Boolean)).size
     },
     schedulePreview() {
-      return this.workers.filter(worker => worker.toiletName || worker.cleaningTime).slice(0, 6)
+      return this.workers
+        .filter(worker => worker.status === 1 && (worker.toiletName || worker.cleaningTime))
+        .slice(0, 6)
     },
     scheduleWorkers() {
-      return this.workers.filter(worker => worker.status !== 0 && !this.hasAttendance(worker))
+      return this.workers.filter(worker => worker.status === 1 && !this.hasAttendance(worker))
     },
     isAdminRole() {
       return this.currentUserRole === 'ADMIN'
@@ -536,7 +550,26 @@ export default {
       if (this.currentView === 'schedule') {
         this.fetchAttendanceData()
       }
+    },
+    workers: {
+      handler() {
+        if (this.currentView === 'stats') {
+          this.scheduleStatsChartRender()
+        }
+      },
+      deep: true
     }
+  },
+  mounted() {
+    window.addEventListener('resize', this.handleChartResize)
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.handleChartResize)
+    if (this.chartRenderTimer) {
+      clearTimeout(this.chartRenderTimer)
+      this.chartRenderTimer = null
+    }
+    this.disposeCharts()
   },
   methods: {
     initCurrentUser() {
@@ -551,6 +584,11 @@ export default {
     },
     updateViewFromRoute() {
       this.currentView = (this.$route.meta && this.$route.meta.view) || 'list'
+      if (this.currentView === 'stats') {
+        this.scheduleStatsChartRender()
+      } else {
+        this.disposeCharts()
+      }
     },
     async fetchWorkers() {
       this.loading = true
@@ -559,6 +597,9 @@ export default {
         const payload = res.data || res
         this.workers = Array.isArray(payload.list) ? payload.list : Array.isArray(payload) ? payload : []
         this.updateStats()
+        if (this.currentView === 'stats') {
+          this.scheduleStatsChartRender()
+        }
         if (this.currentView === 'schedule') {
           this.fetchAttendanceData()
         }
@@ -719,6 +760,110 @@ export default {
         const entry = new Date(worker.entryDate)
         return entry.getFullYear() === now.getFullYear() && entry.getMonth() === now.getMonth()
       }).length
+    },
+    scheduleStatsChartRender(retryCount = 6) {
+      if (this.chartRenderTimer) {
+        clearTimeout(this.chartRenderTimer)
+      }
+      this.$nextTick(() => {
+        this.chartRenderTimer = setTimeout(() => {
+          this.renderStatsCharts(retryCount)
+        }, 40)
+      })
+    },
+    renderStatsCharts(retryCount = 0) {
+      if (this.currentView !== 'stats') return
+
+      const statusContainer = this.$refs.statusChart
+      const genderContainer = this.$refs.genderChart
+      if (!statusContainer || !genderContainer) return
+
+      const waitingForLayout = [statusContainer, genderContainer].some(container =>
+        !container.clientWidth || !container.clientHeight
+      )
+      if (waitingForLayout) {
+        if (retryCount > 0) {
+          this.chartRenderTimer = setTimeout(() => this.renderStatsCharts(retryCount - 1), 80)
+        }
+        return
+      }
+
+      this.statusChart = this.statusChart || echarts.init(statusContainer)
+      this.genderChart = this.genderChart || echarts.init(genderContainer)
+      this.statusChart.resize()
+      this.genderChart.resize()
+
+      this.statusChart.setOption({
+        color: ['#20b486', '#f59e0b', '#94a3b8'],
+        tooltip: { trigger: 'item' },
+        series: [{
+          type: 'pie',
+          radius: ['52%', '72%'],
+          center: ['50%', '48%'],
+          avoidLabelOverlap: true,
+          label: {
+            formatter: '{b}\n{c}人',
+            color: '#334155',
+            fontSize: 12
+          },
+          labelLine: { length: 12, length2: 10 },
+          data: [
+            { value: this.statsData.working, name: '在职' },
+            { value: this.statsData.onLeave, name: '请假中' },
+            { value: this.statsData.offDuty, name: '离职' }
+          ]
+        }]
+      })
+
+      this.genderChart.setOption({
+        color: ['#2563eb', '#ef476f'],
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: 24, right: 12, top: 12, bottom: 24 },
+        xAxis: {
+          type: 'category',
+          data: ['男', '女'],
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: '#cbd5e1' } },
+          axisLabel: { color: '#475569' }
+        },
+        yAxis: {
+          type: 'value',
+          minInterval: 1,
+          splitLine: { lineStyle: { color: '#e2e8f0' } },
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: { color: '#64748b' }
+        },
+        series: [{
+          type: 'bar',
+          barWidth: 42,
+          itemStyle: { borderRadius: [10, 10, 0, 0] },
+          label: { show: true, position: 'top', color: '#334155' },
+          data: [
+            { value: this.genderStats.male },
+            { value: this.genderStats.female }
+          ]
+        }]
+      })
+    },
+    handleChartResize() {
+      if (this.currentView === 'stats') {
+        this.scheduleStatsChartRender(2)
+      }
+    },
+    disposeCharts() {
+      if (this.chartRenderTimer) {
+        clearTimeout(this.chartRenderTimer)
+        this.chartRenderTimer = null
+      }
+      if (this.statusChart) {
+        this.statusChart.dispose()
+        this.statusChart = null
+      }
+      if (this.genderChart) {
+        this.genderChart.dispose()
+        this.genderChart = null
+      }
     },
     statusMeta(status) {
       if (status === 1) return { label: '在职', type: 'success' }
@@ -998,12 +1143,27 @@ export default {
   font-size: 13px;
 }
 
+.chart-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chart-canvas {
+  width: 100%;
+  height: 260px;
+}
+
 .split-row {
   margin-top: 14px;
 }
 
 .ratio-list {
   gap: 16px;
+  margin-top: 14px;
 }
 
 .ratio-list div {
@@ -1023,6 +1183,14 @@ export default {
 .ratio-list strong {
   color: #0f172a;
   font-size: 28px;
+}
+
+.ratio-list.compact div {
+  padding: 14px;
+}
+
+.ratio-list.compact strong {
+  font-size: 24px;
 }
 
 .schedule-list {
