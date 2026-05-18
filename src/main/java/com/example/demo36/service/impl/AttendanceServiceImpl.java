@@ -43,8 +43,9 @@ public class AttendanceServiceImpl implements AttendanceService {
         wrapper.eq("work_date", parseDateOrToday(workDate));
         wrapper.orderByDesc("check_in_time").orderByAsc("worker_id");
         List<AttendanceRecord> records = attendanceRecordMapper.selectList(wrapper);
+        Map<Long, Worker> workerMap = loadWorkers(records);
         return records.stream()
-                .map(this::toDTO)
+                .map(record -> toDTO(record, workerMap.get(record.getWorkerId())))
                 .filter(dto -> !StringUtils.hasText(workerName)
                         || String.valueOf(dto.getWorkerName()).contains(workerName))
                 .filter(dto -> !StringUtils.hasText(status)
@@ -70,8 +71,10 @@ public class AttendanceServiceImpl implements AttendanceService {
         record.setStatus(resolveStatus(record, action.getStatus()));
 
         saveOrUpdate(record);
-        updateWorkerAttendance(worker.getId(), 1);
-        return toDTO(record);
+        if (LocalDate.now().equals(workDate)) {
+            updateWorkerAttendance(worker.getId(), 1);
+        }
+        return toDTO(record, worker);
     }
 
     @Override
@@ -95,7 +98,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
         record.setStatus(resolveStatus(record, null));
         saveOrUpdate(record);
-        return toDTO(record);
+        return toDTO(record, worker);
     }
 
     @Override
@@ -114,8 +117,10 @@ public class AttendanceServiceImpl implements AttendanceService {
         record.setLocation(action.getLocation());
         record.setNote(StringUtils.hasText(action.getNote()) ? action.getNote() : "Manual absent mark");
         saveOrUpdate(record);
-        updateWorkerAttendance(worker.getId(), 0);
-        return toDTO(record);
+        if (LocalDate.now().equals(workDate)) {
+            updateWorkerAttendance(worker.getId(), 0);
+        }
+        return toDTO(record, worker);
     }
 
     @Override
@@ -158,7 +163,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
 
         saveOrUpdate(record);
-        return toDTO(record);
+        return toDTO(record, worker);
     }
 
     @Override
@@ -189,14 +194,10 @@ public class AttendanceServiceImpl implements AttendanceService {
                 .filter(record -> activeWorkerIds.contains(record.getWorkerId()))
                 .collect(Collectors.toList());
         long workerTotal = activeWorkers.size();
-        long checkedIn = activeRecords.stream()
-                .filter(record -> record.getCheckInTime() != null)
-                .map(AttendanceRecord::getWorkerId)
-                .distinct()
-                .count();
+        long normal = countEffectiveStatus(activeRecords, "NORMAL");
         long late = countEffectiveStatus(activeRecords, "LATE");
         long absent = countEffectiveStatus(activeRecords, "ABSENT");
-        long abnormal = late + absent;
+        long checkedIn = normal + late;
         long attendanceRate = workerTotal == 0 ? 0 : Math.round(checkedIn * 100.0 / workerTotal);
 
         Map<String, Object> stats = new HashMap<>();
@@ -206,14 +207,10 @@ public class AttendanceServiceImpl implements AttendanceService {
         stats.put("notCheckedIn", Math.max(0, workerTotal - checkedIn));
         stats.put("late", late);
         stats.put("absent", absent);
-        stats.put("normal", countEffectiveStatus(activeRecords, "NORMAL"));
-        stats.put("abnormal", abnormal);
+        stats.put("normal", normal);
+        stats.put("abnormal", late + absent);
         stats.put("attendanceRate", Math.min(100, attendanceRate));
         return stats;
-    }
-
-    private long countStatus(List<AttendanceRecord> records, String status) {
-        return records.stream().filter(record -> Objects.equals(status, record.getStatus())).count();
     }
 
     private long countEffectiveStatus(List<AttendanceRecord> records, String status) {
@@ -293,11 +290,26 @@ public class AttendanceServiceImpl implements AttendanceService {
         return LocalDate.parse(workDate, DATE_FORMATTER);
     }
 
+    private Map<Long, Worker> loadWorkers(List<AttendanceRecord> records) {
+        Set<Long> workerIds = records.stream()
+                .map(AttendanceRecord::getWorkerId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (workerIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        return workerMapper.selectBatchIds(workerIds).stream()
+                .collect(Collectors.toMap(Worker::getId, worker -> worker));
+    }
+
     private AttendanceDTO toDTO(AttendanceRecord record) {
+        return toDTO(record, workerMapper.selectById(record.getWorkerId()));
+    }
+
+    private AttendanceDTO toDTO(AttendanceRecord record, Worker worker) {
         AttendanceDTO dto = new AttendanceDTO();
         dto.setId(record.getId());
         dto.setWorkerId(record.getWorkerId());
-        Worker worker = workerMapper.selectById(record.getWorkerId());
         if (worker != null) {
             dto.setWorkerName(worker.getName());
             dto.setPhone(worker.getPhone());
